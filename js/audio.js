@@ -197,6 +197,7 @@ export function setMuted(m) {
 // ---------- effects ----------
 const FX = {
   jump:   t => tone(sfxBus, 'p25', 300, t, 0.16, 0.12, 820),
+  jump2:  t => { tone(sfxBus, 'p25', 520, t, 0.14, 0.11, 1250); tone(sfxBus, 'p12', 1040, t + 0.03, 0.1, 0.05, 2000); },
   jumpBig:t => tone(sfxBus, 'p25', 200, t, 0.2, 0.12, 560),
   coin:   t => { tone(sfxBus, 'p25', 1047, t, 0.05, 0.1); tone(sfxBus, 'p25', 1568, t + 0.05, 0.28, 0.1); },
   stomp:  t => { tone(sfxBus, 'p25', 520, t, 0.1, 0.14, 120); hiss(sfxBus, t, 0.06, 0.15, 'lowpass', 2000); },
@@ -220,3 +221,9 @@ const FX = {
 };
 export function sfx(name) { if (ac && ac.state === 'running' && FX[name]) FX[name](ac.currentTime + 0.005); }
 window.__snd = { state: () => ac && ac.state, song: () => curName, playing: () => !!cur };   // for testing
+// stop all sound while the page is in the background (another tab, another app, screen off)
+document.addEventListener('visibilitychange', () => {
+  if (!ac) return;
+  if (document.hidden) ac.suspend(); else if (!SILENT) ac.resume();
+});
+addEventListener('pagehide', () => { if (ac) ac.suspend(); });

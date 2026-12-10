@@ -332,6 +332,7 @@ function updatePlayer(dt) {
     const d = PH.stop * dt; P.vx = Math.abs(P.vx) <= d ? 0 : P.vx - Math.sign(P.vx) * d;
   }
 
+  if (P.onGround || P.onLift) P.airJumps = 1;
   P.coyote = P.onGround ? PH.coyote : Math.max(0, P.coyote - dt);
   P.buffer = jumpPress ? PH.buffer : Math.max(0, P.buffer - dt);
   const wantJump = G.assist ? P.buffer > 0 : jumpPress;
@@ -339,6 +340,13 @@ function updatePlayer(dt) {
     P.jump = jumpParams(Math.abs(P.vx)); P.vy = -P.jump.v0; P.onGround = false; P.onLift = null; SND.sfx(P.form === 'small' ? 'jump' : 'jumpBig');
     P.coyote = 0; P.buffer = 0; P.jumpHeld = true;
     P.airMax = Math.abs(P.vx) > PH.walkMax ? PH.runMax : PH.walkMax;
+  } else if (jumpPress && !P.onGround && !P.onLift && P.coyote <= 0 && P.airJumps > 0) {
+    // double jump: one extra jump in the air, refilled on landing or after stomping an enemy
+    P.airJumps--; P.jump = jumpParams(0); P.vy = -P.jump.v0; P.jumpHeld = true; P.buffer = 0;
+    if (dash) P.airMax = PH.runMax;
+    SND.sfx('jump2');
+    L.fx.push({ k: 'ring', x: P.x, y: P.y, t: 0, life: 0.35, color: '#9ffcff' });
+    for (let i = 0; i < 10; i++) L.fx.push({ k: 'spark', x: P.x + (Math.random() - 0.5) * 50, y: P.y, vx: (Math.random() - 0.5) * 520, vy: 120 + Math.random() * 260, t: 0, life: 0.3, color: '#9ffcff' });
   }
   if (!jumpKey || P.vy >= 0) P.jumpHeld = false;
   if (P.onLift) { P.x += P.onLift.dx; P.y = P.onLift.y; P.vy = 0; }
@@ -416,7 +424,7 @@ function updatePlayer(dt) {
       else { toShell(e); SND.sfx('stomp'); }
       if (P.combo >= COMBO.length) oneUp(e.x, eb.t); else addScore(COMBO[P.combo], e.x, eb.t);
       P.combo++;
-      P.y = eb.t; P.jump = jumpParams(0); P.vy = -1440; P.jumpHeld = jumpKey; P.onGround = false; P.onLift = null;
+      P.airJumps = 1; P.y = eb.t; P.jump = jumpParams(0); P.vy = -1440; P.jumpHeld = jumpKey; P.onGround = false; P.onLift = null;
     } else if (e.state === 'shell') { kick(e, P.x); addScore(400, e.x, eb.t); }
     else if (!(e.state === 'kicked' && e.kickGrace > 0)) takeHit();
   }
