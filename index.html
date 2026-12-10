@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Crew">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon/icon-180.png">
+<meta name="theme-color" content="#10131b">
+<title>AI Crew Games 試験場</title>
+<meta name="claude:search" content="オリジナルの横スクロールアクションゲーム。ロボットの主人公が4つのステージを走り、ジャンプで敵を踏み、手から出す波動でボスを倒す。スマホでは画面の十字キーとA・Bボタンで操作し、BGMと効果音はブラウザで合成している。ジャンプアクション、プラットフォーマー。">
+<style>
+  html, body { margin: 0; height: 100%; background: #10131b; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center;
+         -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  canvas { width: 100vw; height: 56.25vw; max-height: 100vh; max-width: 177.78vh; image-rendering: auto; }
+  html.touch, html.touch body { height: 100dvh; touch-action: none; overscroll-behavior: none; position: fixed; inset: 0; }
+  html.touch canvas { max-height: 100dvh; max-width: 177.78dvh; }
+
+  /* on-screen buttons (touch screens only) */
+  #pad { display: none; position: fixed; inset: 0; pointer-events: none; font-family: -apple-system, "Hiragino Sans", sans-serif; }
+  html.touch #pad { display: block; }
+  .b { position: absolute; pointer-events: auto; display: flex; align-items: center; justify-content: center;
+       border-radius: 50%; box-sizing: border-box; color: rgba(255,255,255,.92); font-weight: 800;
+       background: rgba(16,19,27,.38); border: 2px solid rgba(255,255,255,.45);
+       box-shadow: 0 2px 10px rgba(0,0,0,.25); transition: transform .05s, background .05s; }
+  .b svg { width: 42%; height: 42%; fill: currentColor; }
+  .b.on { background: rgba(10,186,181,.62); border-color: #e9fffd; transform: scale(.92); }
+  /* d-pad: one disc, direction from the thumb position */
+  #dpad { --d: min(46vh, 200px); position: absolute; pointer-events: auto; width: var(--d); height: var(--d);
+          left: max(12px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom));
+          border-radius: 50%; background: rgba(16,19,27,.30); border: 2px solid rgba(255,255,255,.28); box-sizing: border-box; }
+  #dpad svg { position: absolute; inset: 9%; width: 82%; height: 82%; }
+  #dpad [data-arm] { fill: rgba(16,19,27,.45); stroke: rgba(255,255,255,.55); stroke-width: 1.2; transition: fill .05s; }
+  #dpad [data-arm].on { fill: rgba(10,186,181,.75); stroke: #e9fffd; }
+  #dpad .tri { fill: rgba(255,255,255,.9); pointer-events: none; }
+  #dpad .knob { position: absolute; left: 50%; top: 50%; width: 30%; height: 30%; border-radius: 50%;
+                transform: translate(calc(-50% + var(--kx, 0%) * 3.3), calc(-50% + var(--ky, 0%) * 3.3));
+                background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.35); box-sizing: border-box; pointer-events: none; }
+  .R { --s: min(23vh, 104px); width: var(--s); height: var(--s); font-size: calc(var(--s) * .34); }
+  #ba { right: max(14px, env(safe-area-inset-right)); bottom: calc(max(12px, env(safe-area-inset-bottom)) + var(--s) * .62); }
+  #bb { right: calc(max(14px, env(safe-area-inset-right)) + var(--s) * 1.08); bottom: max(10px, env(safe-area-inset-bottom)); }
+  .R small { position: absolute; top: -1.6em; font-size: 11px; font-weight: 600; color: rgba(255,255,255,.75); white-space: nowrap; }
+  #bp, #fs { width: 46px; height: 46px; border-radius: 12px; top: max(10px, env(safe-area-inset-top)); font-size: 14px; }
+  #bp { right: max(14px, env(safe-area-inset-right)); }
+  #fs { right: calc(max(14px, env(safe-area-inset-right)) + 112px); }
+  /* sound on/off: shown on every device */
+  #mute { position: fixed; z-index: 5; top: max(10px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+          width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+          color: rgba(255,255,255,.92); background: rgba(16,19,27,.38); border: 2px solid rgba(255,255,255,.45); box-sizing: border-box; }
+  #mute svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  #mute .x { display: none; } #mute.off .x { display: inline; } #mute.off .w { display: none; }
+  #mute.off { color: rgba(255,255,255,.55); }
+  html.touch #mute { right: calc(max(14px, env(safe-area-inset-right)) + 56px); }
+  #fs[hidden], #tip[hidden] { display: none; }
+  #tip { position: fixed; z-index: 8; top: 66px; right: max(14px, env(safe-area-inset-right)); max-width: 300px;
+         padding: 14px 16px; border-radius: 12px; background: rgba(16,19,27,.92); border: 1px solid #0abab5;
+         color: #e9fffd; font: 500 14px/1.6 -apple-system, "Hiragino Sans", sans-serif; }
+  #tip b { color: #7fe3df; }
+
+  /* ask to turn the phone sideways */
+  #rot { display: none; position: fixed; inset: 0; background: #10131b; color: #e9fffd; z-index: 9;
+         flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+         font: 600 18px -apple-system, "Hiragino Sans", sans-serif; text-align: center; }
+  #rot svg { width: 72px; height: 72px; fill: none; stroke: #0abab5; stroke-width: 3; }
+  @media (orientation: portrait) { html.touch #rot { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080" tabindex="0"></canvas>
+<div id="pad">
+  <div id="dpad">
+    <svg viewBox="0 0 100 100">
+      <path data-arm="ArrowUp" d="M37 4h26v33H37z" opacity=".45"/>
+      <path data-arm="ArrowDown" d="M37 63h26v33H37z"/>
+      <path data-arm="ArrowLeft" d="M4 37h33v26H4z"/>
+      <path data-arm="ArrowRight" d="M63 37h33v26H63z"/>
+      <path d="M37 37h26v26H37z" fill="rgba(16,19,27,.45)"/>
+      <path class="tri" d="M50 82l-7-9h14z"/><path class="tri" d="M18 50l9-7v14z"/><path class="tri" d="M82 50l-9-7v14z"/>
+    </svg>
+    <div class="knob"></div>
+  </div>
+  <div class="b R" id="bb" data-code="KeyX">B<small>ダッシュ・波動</small></div>
+  <div class="b R" id="ba" data-code="KeyZ">A<small>ジャンプ</small></div>
+  <div class="b" id="bp" data-code="KeyP"><svg viewBox="0 0 10 10"><path d="M2.5 1.5h1.8v7H2.5zM5.7 1.5h1.8v7H5.7z"/></svg></div>
+  <div class="b" id="fs" hidden><svg viewBox="0 0 10 10" style="fill:none;stroke:currentColor;stroke-width:1.2"><path d="M1 3.5V1h2.5M6.5 1H9v2.5M9 6.5V9H6.5M3.5 9H1V6.5"/></svg></div>
+</div>
+<div id="mute" title="音のオン・オフ（M）"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg></div>
+<div id="tip" hidden><b>全画面で遊ぶには</b><br>Safari 下の共有ボタン → 「ホーム画面に追加」。<br>ホーム画面のアイコンから開くと、ブラウザの枠なしで遊べます。</div>
+<div id="rot">
+  <svg viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="44" rx="4"/><path d="M50 40a18 18 0 0 1-18 18M32 58l5-4M32 58l5 4"/></svg>
+  スマホを横向きにしてください
+</div>
+<script type="module" src="js/audio.js"></script>
+<script type="module" src="js/touch.js"></script>
+<script type="module" src="js/game.js"></script>
+</body>
+</html>

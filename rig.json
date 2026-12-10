@@ -1,0 +1,274 @@
+{
+ "big": {
+  "parts": {
+   "head": {
+    "img": "assets/hero_big/head.png",
+    "w": 188,
+    "h": 224,
+    "scale": 1.0,
+    "pts": {
+     "pv": [
+      76.5,
+      180.0
+     ]
+    }
+   },
+   "torso": {
+    "img": "assets/hero_big/torso.png",
+    "w": 141,
+    "h": 216,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      72.0,
+      180.0
+     ],
+     "neck": [
+      60.0,
+      18.0
+     ],
+     "sh": [
+      60.0,
+      63.0
+     ]
+    }
+   },
+   "hip": {
+    "img": "assets/hero_big/hip.png",
+    "w": 124,
+    "h": 114,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      63.0,
+      79.5
+     ],
+     "top": [
+      64.5,
+      18.6
+     ],
+     "leg": [
+      63.0,
+      79.5
+     ]
+    }
+   },
+   "uarm": {
+    "img": "assets/hero_big/uarm.png",
+    "w": 75,
+    "h": 124,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      33.0,
+      28.5
+     ],
+     "el": [
+      29.4,
+      90.0
+     ]
+    }
+   },
+   "farm": {
+    "img": "assets/hero_big/farm.png",
+    "w": 88,
+    "h": 136,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      33.6,
+      17.4
+     ]
+    }
+   },
+   "thigh": {
+    "img": "assets/hero_big/thigh.png",
+    "w": 76,
+    "h": 147,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      36.0,
+      33.0
+     ],
+     "kn": [
+      30.0,
+      108.0
+     ]
+    }
+   },
+   "shin": {
+    "img": "assets/hero_big/shin.png",
+    "w": 81,
+    "h": 135,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      36.6,
+      16.5
+     ],
+     "an": [
+      39.0,
+      99.0
+     ]
+    }
+   },
+   "boot": {
+    "img": "assets/hero_big/boot.png",
+    "w": 112,
+    "h": 70,
+    "scale": 0.78,
+    "pts": {
+     "pv": [
+      39.0,
+      15.6
+     ]
+    }
+   }
+  },
+  "farShoulder": [
+   -4.2,
+   -3.0
+  ],
+  "farHip": [
+   -4.8,
+   -1.7999999999999998
+  ]
+ },
+ "small": {
+  "parts": {
+   "head": {
+    "img": "assets/hero_small/head.png",
+    "w": 215,
+    "h": 253,
+    "scale": 1.0,
+    "pts": {
+     "pv": [
+      99.0,
+      210.0
+     ]
+    }
+   },
+   "torso": {
+    "img": "assets/hero_small/torso.png",
+    "w": 143,
+    "h": 202,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      73.5,
+      150.0
+     ],
+     "neck": [
+      69.0,
+      27.0
+     ],
+     "sh": [
+      60.0,
+      61.5
+     ]
+    }
+   },
+   "hip": {
+    "img": "assets/hero_small/hip.png",
+    "w": 113,
+    "h": 129,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      60.0,
+      121.5
+     ],
+     "top": [
+      61.5,
+      13.5
+     ],
+     "leg": [
+      60.0,
+      121.5
+     ]
+    }
+   },
+   "uarm": {
+    "img": "assets/hero_small/uarm.png",
+    "w": 74,
+    "h": 128,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      33.0,
+      30.0
+     ],
+     "el": [
+      37.5,
+      81.0
+     ]
+    }
+   },
+   "farm": {
+    "img": "assets/hero_small/farm.png",
+    "w": 85,
+    "h": 123,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      33.6,
+      9.6
+     ]
+    }
+   },
+   "thigh": {
+    "img": "assets/hero_small/thigh.png",
+    "w": 80,
+    "h": 134,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      37.5,
+      45.0
+     ],
+     "kn": [
+      37.5,
+      84.0
+     ]
+    }
+   },
+   "shin": {
+    "img": "assets/hero_small/shin.png",
+    "w": 80,
+    "h": 125,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      35.4,
+      18.0
+     ],
+     "an": [
+      37.5,
+      87.0
+     ]
+    }
+   },
+   "boot": {
+    "img": "assets/hero_small/boot.png",
+    "w": 100,
+    "h": 75,
+    "scale": 0.9,
+    "pts": {
+     "pv": [
+      33.0,
+      12.6
+     ]
+    }
+   }
+  },
+  "farShoulder": [
+   -4.2,
+   -3.0
+  ],
+  "farHip": [
+   -4.8,
+   -1.7999999999999998
+  ]
+ }
+}
