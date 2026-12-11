@@ -87,14 +87,32 @@ function loadLevel(i, fromMid) {
   if (d.goal) L.map[9][d.goal] = 'S';
   for (const e of d.ents) spawnEnemy(e.type, (e.c + 0.5) * TILE, (e.r + 1) * TILE);
   if (d.boss) spawnEnemy('boss', (d.boss.c + 0.5) * TILE, 10 * TILE);
-  const sc = fromMid && d.mid ? d.mid : d.start;
+  const sc = safeColumn(fromMid && d.mid ? d.mid : d.start);
   Object.assign(P, {
-    x: (sc + 0.5) * TILE, y: groundBelow(sc), vx: 0, vy: 0, facing: 1, onGround: true,
+    x: (sc + 0.5) * TILE, y: floorRow(sc) > 0 ? floorRow(sc) * TILE : groundBelow(sc), vx: 0, vy: 0, facing: 1, onGround: true,
     jump: jumpParams(0), jumpHeld: false, airMax: PH.walkMax, runHold: 0, coyote: 0, buffer: 0, phase: 0, crouch: false, skid: false,
     hurt: 0, star: 0, starCombo: 0, freeze: 0, freezeKind: '', dead: false, deadT: 0, deadPit: false, combo: 0, shootT: 0, onLift: null, prevY: 0, goal: null,
   });
   L.camX = clamp(P.x - VW * 0.4, 0, L.camMax);
   G.time = d.time; G.timeAcc = 0;
+}
+// restart points must stand on real ground: if the column has none (a gap between sky islands) or an enemy
+// starts right there, use the nearest column with floor under open air, looking backwards first
+function floorRow(c) {
+  for (let r = 1; r < ROWS; r++) if (solid(L.map[r][c]) && !solid(L.map[r - 1][c])) return r;
+  return -1;
+}
+function safeColumn(c0) {
+  const near = c => L.d.ents.some(e => Math.abs(e.c - c) <= 3);
+  const ok = c => c >= 1 && c < L.cols - 1 && floorRow(c) > 1 && !near(c);
+  for (let k = 0; k < 30; k++) for (const c of [c0 - k, c0 + k]) {
+    if (!ok(c)) continue;
+    if (k === 0) return c;
+    let s = c;                                                     // step in from the edge of the floor
+    for (let i = 0; i < 2 && ok(s - 1) && floorRow(s - 1) === floorRow(c); i++) s--;
+    return s;
+  }
+  return c0;
 }
 function groundBelow(c) {
   for (let r = 0; r < ROWS; r++) if (solid(L.map[r][c])) return r * TILE;
