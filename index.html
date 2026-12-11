@@ -11,6 +11,9 @@
 <link rel="apple-touch-icon" href="assets/icon/icon-180.png">
 <meta name="theme-color" content="#10131b">
 <title>AI Crew Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800;900&display=swap" rel="stylesheet">
 <meta name="claude:search" content="オリジナルの横スクロールアクションゲーム。ロボットの主人公が4つのステージを走り、ジャンプで敵を踏み、手から出す波動でボスを倒す。スマホでは画面の十字キーとA・Bボタンで操作し、BGMと効果音はブラウザで合成している。ジャンプアクション、プラットフォーマー。">
 <style>
   html, body { margin: 0; height: 100%; background: #10131b; overflow: hidden; }
@@ -61,6 +64,82 @@
          color: #e9fffd; font: 500 14px/1.6 -apple-system, "Hiragino Sans", sans-serif; }
   #tip b { color: #7fe3df; }
 
+  /* ---------- title & ending screens: HTML layered over the canvas ---------- */
+  .ov { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, 177.78vh); aspect-ratio: 16 / 9;
+        container-type: size; pointer-events: none; display: none; z-index: 2; overflow: hidden;
+        font-family: "Orbitron", "Arial Black", -apple-system, "Hiragino Sans", sans-serif; color: #e9fffd; }
+  html.touch .ov { width: min(100vw, 177.78dvh); }
+  body[data-scene="title"] #title, body[data-scene="ending"] #ending { display: block; }
+  .ov .jp { font-family: -apple-system, "Hiragino Sans", sans-serif; }
+
+  #title .top { position: absolute; top: 6cqh; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 1.4cqw;
+                font-size: 1.15cqw; letter-spacing: .6em; color: #7fe3df; opacity: 0; animation: fadeUp .6s .9s forwards; }
+  #title .top i { display: block; width: 8cqw; height: 1px; background: linear-gradient(90deg, transparent, #7fe3df); }
+  #title .top i + span + i { transform: scaleX(-1); }
+  #title .logo { position: absolute; left: 0; right: 0; top: 17cqh; text-align: center; transform: skewX(-8deg); }
+  #title .ai { display: block; font-weight: 900; font-size: 14.5cqw; line-height: .9; letter-spacing: .02em; position: relative;
+               background: linear-gradient(180deg, #ffffff 0%, #e9fffd 42%, #7fe3df 52%, #0abab5 78%, #0a6f7a 100%);
+               -webkit-background-clip: text; background-clip: text; color: transparent;
+               filter: drop-shadow(0 .5cqw 0 #062b33) drop-shadow(0 0 2.2cqw rgba(10,186,181,.55));
+               animation: slam .7s cubic-bezier(.2,1.4,.4,1) both; }
+  #title .ai::after { content: "AI CREW"; position: absolute; inset: 0; color: transparent; pointer-events: none;
+               background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.95) 50%, transparent 60%) no-repeat;
+               background-size: 250% 100%; background-position: 150% 0; -webkit-background-clip: text; background-clip: text;
+               animation: sweep 3.6s 1s ease-in-out infinite; }
+  #title .games { display: inline-flex; align-items: center; gap: 1.6cqw; margin-top: 1.6cqh; padding: .5cqw 2.6cqw;
+                  font-weight: 800; font-size: 3.4cqw; letter-spacing: .9em; text-indent: .9em; color: #10131b;
+                  background: linear-gradient(90deg, #0abab5, #7fe3df 50%, #0abab5); clip-path: polygon(3% 0, 100% 0, 97% 100%, 0 100%);
+                  animation: wipe .5s .55s cubic-bezier(.6,0,.2,1) both; }
+  #title .flash { position: absolute; inset: 0; background: #e9fffd; opacity: 0; animation: flash .7s .32s ease-out; }
+  #title .press { position: absolute; left: 0; right: 0; bottom: 21cqh; text-align: center; font-weight: 700; font-size: 2.1cqw;
+                  letter-spacing: .5em; text-indent: .5em; color: #fff; text-shadow: 0 0 1.2cqw rgba(10,186,181,.9);
+                  pointer-events: auto; cursor: pointer; opacity: 0; animation: fadeUp .5s 1.2s forwards; }
+  #title .press b { display: inline-block; animation: blink 1.1s 1.7s steps(1) infinite; }
+  #title .press em { font-style: normal; color: #7fe3df; margin: 0 1.2cqw; display: inline-block; animation: nudge 1.1s ease-in-out infinite; }
+  #title .press em:last-child { animation-direction: reverse; }
+  #title .hint { display: block; margin-top: 1.4cqh; font-size: 1.15cqw; letter-spacing: .2em; text-indent: .2em; font-weight: 500;
+                 color: rgba(233,255,253,.75); text-shadow: none; }
+  #title .foot { position: absolute; left: 3cqw; right: 3cqw; bottom: 3.2cqh; display: flex; justify-content: space-between;
+                 font-size: .95cqw; letter-spacing: .3em; color: rgba(233,255,253,.55); opacity: 0; animation: fadeUp .6s 1.4s forwards; }
+  #title .scan { position: absolute; inset: 0; pointer-events: none; opacity: .18;
+                 background: repeating-linear-gradient(0deg, rgba(0,0,0,.5) 0 1px, transparent 1px 4px); }
+  #title .corner { position: absolute; width: 4cqw; height: 4cqw; border: 2px solid rgba(127,227,223,.6); }
+  #title .corner.a { left: 2.4cqw; top: 3.6cqh; border-right: 0; border-bottom: 0; }
+  #title .corner.b { right: 2.4cqw; top: 3.6cqh; border-left: 0; border-bottom: 0; }
+  #title .corner.c { left: 2.4cqw; bottom: 3.6cqh; border-right: 0; border-top: 0; }
+  #title .corner.d { right: 2.4cqw; bottom: 3.6cqh; border-left: 0; border-top: 0; }
+  html.touch #title .corner.b { display: none; }
+
+  #ending { pointer-events: none; }
+  #ending .head { position: absolute; top: 5cqh; left: 0; right: 0; text-align: center; }
+  #ending .clear { font-weight: 900; font-size: 4.6cqw; letter-spacing: .12em; transform: skewX(-8deg);
+                   background: linear-gradient(180deg, #fff, #7fe3df 60%, #0abab5); -webkit-background-clip: text; background-clip: text;
+                   color: transparent; filter: drop-shadow(0 .3cqw 0 #062b33); animation: slam .7s cubic-bezier(.2,1.4,.4,1) both; }
+  #ending .score { margin-top: .6cqh; font-size: 1.5cqw; letter-spacing: .4em; color: #e9fffd; opacity: 0; animation: fadeUp .5s .5s forwards; }
+  #ending .screen { position: absolute; left: 50%; top: 22cqh; width: 58cqw; aspect-ratio: 16 / 9; transform: translateX(-50%);
+                    background: #05070c; border: 2px solid rgba(127,227,223,.7);
+                    box-shadow: 0 0 0 .5cqw rgba(10,186,181,.15), 0 0 4cqw rgba(10,186,181,.45); opacity: 0; animation: fadeUp .6s .8s forwards;
+                    pointer-events: auto; }
+  #ending .screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #ending .screen .wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+                          font-size: 1.3cqw; letter-spacing: .4em; color: rgba(233,255,253,.6); }
+  #ending .back { position: absolute; left: 50%; bottom: 5.5cqh; transform: translateX(-50%); padding: 1cqw 3cqw; cursor: pointer;
+                  font-size: 1.4cqw; font-weight: 700; letter-spacing: .2em; color: #e9fffd; pointer-events: auto;
+                  background: rgba(16,19,27,.55); border: 2px solid rgba(127,227,223,.8); border-radius: 99px; opacity: 0;
+                  animation: fadeUp .5s 2s forwards; }
+  #ending .back:hover { background: rgba(10,186,181,.45); }
+
+  @keyframes slam { 0% { transform: scale(2.4); opacity: 0; filter: blur(12px); } 60% { opacity: 1; } 100% { transform: scale(1); } }
+  @keyframes wipe { from { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); } }
+  @keyframes flash { 0% { opacity: .85; } 100% { opacity: 0; } }
+  @keyframes sweep { 0% { background-position: 150% 0; } 45%, 100% { background-position: -50% 0; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(1.5cqh); } to { opacity: 1; transform: none; } }
+  #ending .screen, #ending .back { --x: -50%; }
+  #ending .screen { animation-name: fadeUpX; } #ending .back { animation-name: fadeUpX; }
+  @keyframes fadeUpX { from { opacity: 0; transform: translate(-50%, 1.5cqh); } to { opacity: 1; transform: translate(-50%, 0); } }
+  @keyframes blink { 50% { opacity: .25; } }
+  @keyframes nudge { 50% { transform: translateX(.5cqw); } }
+
   /* ask to turn the phone sideways */
   #rot { display: none; position: fixed; inset: 0; background: #10131b; color: #e9fffd; z-index: 9;
          flex-direction: column; align-items: center; justify-content: center; gap: 18px;
@@ -71,6 +150,20 @@
 </head>
 <body>
 <canvas id="c" width="1920" height="1080" tabindex="0"></canvas>
+<div class="ov" id="title">
+  <div class="scan"></div>
+  <div class="corner a"></div><div class="corner b"></div><div class="corner c"></div><div class="corner d"></div>
+  <div class="top"><i></i><span>SIDE-SCROLL ACTION</span><i></i></div>
+  <div class="logo"><span class="ai">AI CREW</span><span class="games">GAMES</span></div>
+  <div class="press" id="pressStart"><em>&#9656;</em><b>PRESS START</b><em>&#9666;</em><span class="hint jp" id="startHint"></span></div>
+  <div class="foot"><span>&copy; ROLLS Co.,Ltd.</span><span>4 STAGES</span></div>
+  <div class="flash"></div>
+</div>
+<div class="ov" id="ending">
+  <div class="head"><div class="clear">ALL STAGES CLEAR</div><div class="score" id="endScore"></div></div>
+  <div class="screen" id="endScreen"><div class="wait">AI CREW</div></div>
+  <div class="back jp" id="endBack">タイトルへ戻る</div>
+</div>
 <div id="pad">
   <div id="dpad">
     <svg viewBox="0 0 100 100">

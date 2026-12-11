@@ -573,7 +573,7 @@ function directMusic() {
 function update(dt) {
   G.t += dt; G.sceneT += dt;
   if (hit('KeyM')) setMute(!SND.isMuted());
-  directMusic();
+  directMusic(); syncScreens();
   if (hit('KeyI')) G.help = !G.help;
   if (hit('KeyF')) G.step12 = !G.step12;
   if (hit('KeyC')) G.assist = !G.assist;
@@ -596,6 +596,68 @@ function update(dt) {
     if (G.sceneT > 2 && start) { G.scene = 'title'; G.sceneT = 0; }
   }
 }
+
+// ---------- title / ending backdrops (the logo, text and video are HTML layered on top: see index.html) ----------
+function drawSky(cam) {
+  const bg = IMG.bg_sky, mid = IMG.bgmid_sky;
+  if (bg) { drawLayer(bg, 0.2, 0, VH, cam); if (mid) drawLayer(mid, 0.5, -80, VH, cam); }
+  else { const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#0f2a3a'); g.addColorStop(1, '#0abab5'); ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH); }
+}
+function drawTitleBG() {
+  const cam = G.t * 260;
+  drawSky(cam);
+  let g = ctx.createLinearGradient(0, 0, 0, VH);                    // dark top for the logo, teal haze at the bottom
+  g.addColorStop(0, 'rgba(6,10,18,.82)'); g.addColorStop(.55, 'rgba(6,10,18,.45)'); g.addColorStop(1, 'rgba(4,40,48,.75)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  g = ctx.createRadialGradient(VW / 2, VH * .36, 60, VW / 2, VH * .36, 900);
+  g.addColorStop(0, 'rgba(10,186,181,.28)'); g.addColorStop(1, 'rgba(10,186,181,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  // speed streaks
+  ctx.strokeStyle = 'rgba(233,255,253,.22)'; ctx.lineWidth = 3;
+  for (let i = 0; i < 14; i++) {
+    const y = 120 + ((i * 397) % 840), len = 160 + (i * 53) % 220, x = VW - ((G.t * (900 + i * 60) + i * 333) % (VW + len * 2));
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y); ctx.stroke();
+  }
+  // floor line with moving ticks
+  ctx.fillStyle = 'rgba(10,186,181,.85)'; ctx.fillRect(0, 962, VW, 4);
+  ctx.fillStyle = 'rgba(127,227,223,.5)';
+  for (let x = -((cam * 1.0) % 120); x < VW; x += 120) ctx.fillRect(x, 972, 60, 3);
+  // the hero runs at the bottom left, slightly bobbing in place
+  drawRig(ctx, rig.big, gaitPose(G.t * 9, 1, 1, G.t).pose, 460, 962, 300, 1, { groundLock: true });
+}
+function drawEndBG() {
+  drawSky(G.t * 60);
+  const g = ctx.createLinearGradient(0, 0, 0, VH);
+  g.addColorStop(0, 'rgba(6,10,18,.8)'); g.addColorStop(1, 'rgba(4,40,48,.8)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  const img = POSE_IMG.goal_big;                                     // the hero cheers beside the screen
+  if (img) { const h = 380, w = img.width * h / img.height; ctx.drawImage(img, 150, 1030 - h, w, h); }
+}
+
+// keep the page's HTML screens in step with the game scene
+const ENDING_VIDEO = 'https://player.vimeo.com/video/1252316789?h=9827fc3e7d';   // AI CREW reel (ROLLS)
+const SILENT_PAGE = new URLSearchParams(location.search).has('silent');
+let shownScene = null, videoTimer = 0;
+function syncScreens() {
+  if (G.scene === shownScene) return;
+  const was = shownScene; shownScene = G.scene; document.body.dataset.scene = G.scene;
+  const scr = document.getElementById('endScreen');
+  if (was === 'ending') { clearTimeout(videoTimer); scr.innerHTML = '<div class="wait">AI CREW</div>'; }
+  if (G.scene === 'ending') {
+    document.getElementById('endScore').textContent = `SCORE ${String(G.score).padStart(6, '0')}`;
+    videoTimer = setTimeout(() => {                                   // start after the clear jingle
+      const f = document.createElement('iframe');
+      f.src = `${ENDING_VIDEO}&autoplay=1&title=0&byline=0&portrait=0&dnt=1${SILENT_PAGE || SND.isMuted() ? '&muted=1' : ''}`;
+      f.allow = 'autoplay; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.title = 'AI CREW';
+      scr.innerHTML = ''; scr.appendChild(f);
+    }, 2200);
+  }
+}
+const pressKey = code => { dispatchEvent(new KeyboardEvent('keydown', { code, key: '', bubbles: true }));
+  setTimeout(() => dispatchEvent(new KeyboardEvent('keyup', { code, key: '', bubbles: true })), 60); };
+document.getElementById('pressStart').addEventListener('click', () => pressKey('Enter'));
+document.getElementById('endBack').addEventListener('click', () => { G.sceneT = Math.max(G.sceneT, 2.1); pressKey('Enter'); });
+document.getElementById('startHint').textContent = TOUCH ? 'A ボタン　または　ここをタップ' : 'Z ／ Enter　またはクリック';
 
 // ---------- drawing ----------
 let held = null, heldAcc = 0;
@@ -624,8 +686,8 @@ function playerPose() {
 }
 
 // one wide picture repeated sideways; every other copy is mirrored so the edges always meet
-function drawLayer(im, factor, y, h) {
-  const w = im.width * h / im.height, p = L.camX * factor, k0 = Math.floor(p / w);
+function drawLayer(im, factor, y, h, cam = L.camX) {
+  const w = im.width * h / im.height, p = cam * factor, k0 = Math.floor(p / w);
   for (let k = k0; k * w - p < VW; k++) {
     const x = Math.floor(k * w - p);
     if (k % 2 === 0) ctx.drawImage(im, x, y, w + 1, h);
@@ -1005,14 +1067,7 @@ function center(t, size, color, y = VH / 2) {
 }
 
 function draw() {
-  if (G.scene === 'title') {
-    const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#0f2a3a'); g.addColorStop(1, '#0abab5');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-    center('AI CREW GAMES', 150, '#ffffff', 400);
-    center(TOUCH ? 'A ボタンでスタート' : 'Z か Enter でスタート', 48, Math.floor(G.t * 2) % 2 ? '#e9fffd' : 'rgba(233,255,253,.4)', 620);
-    drawRig(ctx, rig.big, gaitPose(G.t * 6, 0.6, 1, G.t).pose, VW / 2, 960, 260, 1, { groundLock: true });
-    return;
-  }
+  if (G.scene === 'title') { drawTitleBG(); return; }
   if (G.scene === 'intro' || G.scene === 'gameover') {
     ctx.fillStyle = '#0b0e15'; ctx.fillRect(0, 0, VW, VH);
     drawHUD();
@@ -1025,17 +1080,7 @@ function draw() {
     } else center('GAME OVER', 120, '#fff');
     return;
   }
-  if (G.scene === 'ending') {
-    const g = ctx.createLinearGradient(0, 0, 0, VH); g.addColorStop(0, '#102a43'); g.addColorStop(1, '#0abab5');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
-    center('全ステージクリア！', 110, '#fff', 330);
-    center(`SCORE ${G.score}`, 60, '#e9fffd', 440);
-    const img = POSE_IMG.goal_big;
-    if (img) { const h = 360, w = img.width * h / img.height; ctx.drawImage(img, VW / 2 - w / 2, 520, w, h); }
-    else drawRig(ctx, rig.big, GOAL_POSE, VW / 2, 900, 360, 1, { groundLock: true });
-    if (G.sceneT > 2) center(TOUCH ? 'A ボタンでタイトルへ' : 'Z か Enter でタイトルへ', 40, '#e9fffd', 1000);
-    return;
-  }
+  if (G.scene === 'ending') { drawEndBG(); return; }
   drawBackground();
   const c0 = Math.floor(L.camX / TILE), c1 = c0 + Math.ceil(VW / TILE) + 1;
   for (let r = 0; r < ROWS; r++) for (let c = c0; c <= c1; c++) if (tileAt(c, r) === 'k') drawTile('k', c * TILE - L.camX, r * TILE, c, r);
