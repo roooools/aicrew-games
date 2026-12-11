@@ -116,6 +116,10 @@ function init() {
     for (let k = 1; k < n; k++) im[k] = (2 / (k * Math.PI)) * Math.sin(k * Math.PI * duty); return ac.createPeriodicWave(re, im); };
   pulse25 = pw(0.25); pulse12 = pw(0.125);
   setInterval(tick, 25);
+  for (const [name, url] of Object.entries(RECORDED)) {
+    fetch(url).then(r => r.arrayBuffer()).then(b => new Promise((ok, ng) => ac.decodeAudioData(b, ok, ng)))
+      .then(buf => { BUF[name] = buf; if (curName === name) startRecorded(name); }).catch(() => {});
+  }
 }
 const SILENT = new URLSearchParams(location.search).has('silent');   // test mode: audio is never started
 const unlock = () => { if (SILENT) return; init(); if (ac && ac.state !== 'running') ac.resume(); };
@@ -180,13 +184,32 @@ function tick() {
   }
 }
 
+// recorded tracks: replace a synthesized song when the file has loaded (otherwise the synth version plays)
+const RECORDED = { star: 'assets/audio/star_aicrew.mp3' };   // star: the "AI Crew" chorus hook, 10.3 s
+const BUF = {};
+let rec = null;                                              // { src, gain } of the recorded track playing
+function stopRecorded() {
+  if (!rec) return;
+  const t = ac.currentTime; rec.gain.gain.cancelScheduledValues(t); rec.gain.gain.setValueAtTime(rec.gain.gain.value, t);
+  rec.gain.gain.linearRampToValueAtTime(0, t + 0.25); rec.src.stop(t + 0.3); rec = null;
+}
+function startRecorded(name) {
+  stopRecorded(); cur = null;
+  const src = ac.createBufferSource(), gain = ac.createGain();
+  src.buffer = BUF[name]; gain.gain.value = 0.85;   // musicBus already scales music to 0.55
+  src.connect(gain); gain.connect(musicBus); src.start(ac.currentTime + 0.01);
+  rec = { src, gain };
+}
+
 export function music(name) {
   if (!ac || name === curName) return;   // before the first tap nothing plays; the game asks again every frame
   curName = name;
   musicBus.gain.cancelScheduledValues(ac.currentTime); musicBus.gain.setValueAtTime(0.55, ac.currentTime);
+  if (name && BUF[name]) { startRecorded(name); return; }
+  stopRecorded();
   cur = name ? COMPILED[name] : null; step = 0; nextT = ac.currentTime + 0.05;
 }
-export function jingle(name) { curName = name; if (!ac) return; cur = COMPILED[name]; step = 0; nextT = ac.currentTime + 0.03; }
+export function jingle(name) { curName = name; if (!ac) return; stopRecorded(); cur = COMPILED[name]; step = 0; nextT = ac.currentTime + 0.03; }
 export function duck(on) { if (ac) musicBus.gain.setTargetAtTime(on ? 0.12 : 0.55, ac.currentTime, 0.05); }
 export function isMuted() { return muted; }
 export function setMuted(m) {
@@ -220,7 +243,7 @@ const FX = {
   select: t => tone(sfxBus, 'p25', 660, t, 0.06, 0.09, 990),
 };
 export function sfx(name) { if (ac && ac.state === 'running' && FX[name]) FX[name](ac.currentTime + 0.005); }
-window.__snd = { state: () => ac && ac.state, song: () => curName, playing: () => !!cur };   // for testing
+window.__snd = { state: () => ac && ac.state, song: () => curName, playing: () => !!cur || !!rec, recorded: () => !!rec, loaded: () => Object.keys(BUF) };   // for testing
 // stop all sound while the page is in the background (another tab, another app, screen off)
 document.addEventListener('visibilitychange', () => {
   if (!ac) return;

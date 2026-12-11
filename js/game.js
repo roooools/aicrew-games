@@ -269,7 +269,7 @@ function updateItems(dt) {
     if (it.y > ROWS * TILE + 200) it.dead = true;
     if (!P.dead && rectHit(boxOfP(), boxOfE(it))) {
       it.dead = true;
-      if (it.kind === 'star') { SND.sfx('star'); P.star = PH.starTime; P.starCombo = 0; addScore(1000, P.x, P.y - 200); say('無敵！', 1.0); continue; }
+      if (it.kind === 'star') { SND.sfx('star'); if (P.star > 0) SND.music(null); P.star = PH.starTime; P.starCombo = 0; addScore(1000, P.x, P.y - 200); say('無敵！', 1.0); continue; }
       if (P.form === 'small') powerUp('grow');
       else if (it.kind === 'wave' && P.form === 'big') powerUp('wave');
       else { SND.sfx('power'); addScore(1000, it.x, it.y - 80); }
