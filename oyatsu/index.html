@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>さらちゃんの おやつオーブン</title>
+<style>
+:root{font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;color:#fff7e7;background:#301f2e;--frame:#6c4354;--gold:#ffca78;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;align-items:start;justify-items:center;padding:clamp(10px,2vw,24px);background:radial-gradient(ellipse at 45% 24%,#593744,#301f2e 68%)}
+main{width:min(710px,100%);display:grid;gap:10px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1,p{margin:0}
+h1{font-size:clamp(19px,4vw,30px);letter-spacing:.02em}
+button{color:#fff3e2;background:#633c4e;border:1px solid #a66b76;border-radius:12px;font:inherit;font-weight:750;padding:8px 11px;min-height:40px;cursor:pointer;touch-action:manipulation}
+button:hover,button:focus-visible{background:#7f4b5a}
+button:disabled{opacity:.43;cursor:default}
+#start,#furnace:not(:disabled){color:#401d29;background:var(--gold);border-color:#ffdfad}
+#help{color:#ecd0bf;font-size:clamp(12px,2.25vw,15px);line-height:1.55}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(98px,24vw,179px);gap:10px;align-items:start}
+.board-frame{position:relative;border:3px solid #a96b71;border-radius:17px;overflow:hidden;box-shadow:0 8px 22px #1c132994}
+#board{display:block;width:100%;height:auto;aspect-ratio:8 / 13;background:#241e32}
+aside{display:grid;gap:8px}
+.card{border:1px solid var(--frame);border-radius:14px;background:#472b3b;padding:8px 10px}
+dl{margin:0}
+dt,.caption{font-size:clamp(10px,2vw,13px);color:#e9bda8}
+dd{margin:0;color:#fff5da;font-size:clamp(17px,4.2vw,27px);font-weight:800;line-height:1.24}
+#preview{display:block;width:min(100%,78px);height:auto;margin:2px auto}
+#host{display:block;width:min(100%,106px);height:clamp(60px,19vw,130px);margin:auto;object-fit:contain}
+meter{width:100%;height:12px;accent-color:#ffd48c}
+#furnace{width:100%;font-size:clamp(10px,2vw,13px);padding-inline:4px}
+#message{min-height:1.4em;color:var(--gold);font-size:clamp(12px,2vw,15px)}
+#cover{position:absolute;inset:0;background:#231728cb;display:grid;place-content:center;text-align:center;justify-items:center;gap:12px;padding:14px}
+#cover h2{margin:0;font-size:clamp(19px,5vw,33px)}
+#cover p{color:#f2cdb6;font-size:clamp(12px,2vw,14px)}
+.controls{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.controls button{padding-inline:2px;font-size:clamp(10px,2vw,14px)}
+#legend{font-size:11px;color:#d7b6ae}
+[hidden]{display:none!important}
+@media(min-width:620px){ main{width:min(710px,max(440px,calc((100svh - 208px)*.72 + 184px)))} }
+@media(max-width:420px){aside{gap:5px}.layout{gap:6px}.card{padding:5px 7px}.board-frame{border-width:2px}.controls button{min-height:43px}}
+@font-face{font-family:Bakery;src:url("assets/bakery/zen-bold.ttf") format("truetype");font-display:block;font-weight:100 900}
+:root{font-family:Bakery;color:#fff1ce;--gold:#ffda81}
+body{background:linear-gradient(90deg,#19100d32,#17100b14 65%,#17100b40),url("assets/bakery/bakery.webp") center/cover fixed;align-content:center}
+main{background:linear-gradient(135deg,#132c2cf5,#132526ed);box-shadow:0 20px 65px #180b08ba,inset 0 0 0 1px #eed29b55;border-radius:18px;padding:clamp(8px,1.6vw,16px);gap:6px}
+header{border-bottom:1px solid #d7ad6866;padding-bottom:4px}h1{line-height:0}h1 img{width:clamp(125px,22vw,192px);height:auto}
+button,.card{border-color:#ae8654;background:linear-gradient(#334b46,#213632);color:#fff1ce}.card{box-shadow:inset 0 1px #ffe4b318}
+button:hover,button:focus-visible{background:#49665a}.board-frame{border:3px solid #b78a50;box-shadow:0 2px 0 #604525,inset 0 0 14px #070a0a;border-radius:13px}
+#help,#legend,.caption,dt{color:#e1d6af}#message{margin:2px 0}#cover{background:linear-gradient(#132724ce,#0a211de8);gap:16px}#coverLogo{width:min(96%,365px)}#cover h2{font-size:clamp(15px,2.5vw,21px)}
+#cast{display:flex;align-items:center;justify-content:center}#cast img{width:17%;filter:drop-shadow(0 4px 3px #05110b);object-fit:contain}
+#loaf{width:90%;height:clamp(42px,9vh,72px);object-fit:contain;filter:drop-shadow(0 4px 6px #db942d70)}
+.oven{text-align:center;background:radial-gradient(ellipse at 50% 55%,#774223,#30291d 80%)}#bakeStatus,#rackLabel{font-size:clamp(10px,1.5vw,13px);line-height:1.4}
+#rack{height:32px;display:flex;align-items:end;justify-content:center;border-bottom:4px ridge #aa7949}#rack img{width:16%;height:26px;object-fit:contain}
+meter{display:block}#legend{line-height:1.2}#help{font-size:12px}#score{color:#ffe098}
+@media(min-width:620px){main{width:min(680px,max(445px,calc((100svh - 246px)*.615 + 182px)))}}
+@media(max-width:619px){body{padding:6px;background-position:34% center}main{width:min(100%,480px)}aside{gap:4px}.card{padding:4px 6px}#preview{width:52px}.layout{grid-template-columns:minmax(0,1fr) 96px}.oven img#loaf{height:40px}#rack{height:22px}}
+body{background:linear-gradient(0deg,#190d0836,transparent 50%),url("assets/bakery/evening.webp") center/cover fixed}
+main{background:linear-gradient(105deg,#46271325,#160d0b70),url("assets/bakery/walnut.webp") center/360px;border:1px solid #ad8557;box-shadow:inset 0 0 0 2px #4a2e22,inset 0 0 0 3px #ba93594d,0 18px 54px #080d0edf}
+header{border-bottom:2px ridge #927148}#help,#legend,#message{color:#fff0d1;text-shadow:0 1px 4px #120904}
+.board-frame{border:4px solid transparent;background:linear-gradient(#171d1a,#171d1a) padding-box,url("assets/bakery/brass.webp") center/180px border-box;box-shadow:0 0 0 1px #251811,0 3px 6px #070706b0}
+.card,button{background:linear-gradient(140deg,#103a3466,#071b19c9),url("assets/bakery/enamel.webp") 45% 50%/185px;border:1px solid #ae8657;box-shadow:inset 0 1px 1px #ffebba52,inset 0 -2px 3px #021311b0,0 2px 4px #0a06069e}
+button:hover,button:focus-visible{filter:brightness(1.18)}button:active{transform:translateY(1px)}#start,#furnace:not(:disabled){background:linear-gradient(105deg,#ffe3a187,#f9b94a90),url("assets/bakery/brass.webp") center/200px;color:#38200a}
+.oven{background:radial-gradient(ellipse at center,#fba54259,#3e2011b3 74%),url("assets/bakery/glass.webp") center/cover}
+#rack{border-image:url("assets/bakery/brass.webp") 8 stretch}#cover{background:linear-gradient(0deg,#110b0ecc,transparent 47%),url("assets/bakery/oven-poster.webp") center/cover;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;padding:6% 4%}
+#coverLogo{width:92%;filter:drop-shadow(0 5px 6px #0009)}#cast{width:73%;gap:2px}#cover h2{margin-top:auto;text-shadow:0 2px 5px #17100e}#cover p{text-shadow:0 2px 4px #000}#start{padding-inline:24px;margin-top:5px}#score{font-variant-numeric:tabular-nums;text-shadow:0 0 12px #ffe29d3b}
+@media(max-width:619px){body{background-position:66% center}.board-frame{border-width:3px}}
+
+#orderCard{background:linear-gradient(140deg,#45301cda,#1b302af5),url('assets/bakery/walnut.webp') center/150px;border-color:#d7ae68;color:#ffe6a7}#orderName{font-size:clamp(11px,1.3vw,15px);line-height:1.3}.orderStats{display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:12px}.orderStats img{width:22px;height:22px;vertical-align:middle}#chainGoal{display:block;font-size:10px;color:#ebdec2}
+@media(max-width:619px){#orderCard{grid-column:1/-1}.orderStats{flex-wrap:wrap;gap:1px}.card{padding-block:3px}}
+@media(min-width:620px){aside{gap:5px}.card{padding:5px 9px}#preview{width:51px}#loaf{height:49px}#rack{height:25px}#furnace{min-height:30px}#orderCard{padding:6px 9px}}
+@media(max-width:619px){#preview{width:41px}#loaf{height:34px}.orderStats img{height:18px;width:18px}#furnace{min-height:28px}}
+body{background:linear-gradient(0deg,#070e211c,#070e2100),url("assets/bakery/moon-shop.webp") 50% 43%/cover fixed}
+main{background:linear-gradient(150deg,#19263ad9,#10172bd1);border-color:#b59768;box-shadow:inset 0 0 0 2px #181e2cbb,0 12px 44px #070a19bb}
+.card,button{background:linear-gradient(130deg,#1d4853ee,#15273aeb);border-color:#917954}
+#orderCard{background:linear-gradient(95deg,#193846ed,#19223be6);border-color:#ba9b6a}
+#cover{background:linear-gradient(0deg,#091022dd,transparent 46%,#05132559),url("assets/bakery/moon-shop.webp") center/cover}
+@media(orientation:portrait) and (max-width:700px){
+ body{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));background-position:center;align-content:center}
+ main{width:min(100%,490px);padding:7px;gap:5px;background:linear-gradient(120deg,#111d31a6,#111b32b8);border-radius:15px}
+ header{border-bottom:0}header h1 img{width:clamp(112px,34vw,160px)}header button{font-size:12px;min-height:44px;padding:4px 9px}
+ .layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(78px,22vw,108px);grid-template-rows:auto auto;gap:6px;align-items:start}
+ aside{display:contents}aside>.card{grid-column:2}#orderCard{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:1fr auto;gap:0 4px;align-items:center;padding:5px 9px}
+ #chainGoal{grid-row:2;grid-column:1/-1}#orderName{font-size:13px}.orderStats{font-size:13px;gap:8px}
+ .board-frame{grid-row:2 / span 5;grid-column:1;align-self:start;width:min(100%,max(120px,calc((100svh - 224px)*.61538)));justify-self:center}
+ .layout{grid-template-rows:auto repeat(4,max-content) 1fr;row-gap:4px}
+ aside>.card:nth-child(2){grid-row:2}aside>dl{grid-row:3}aside>.card:nth-child(4){grid-row:4}aside>.oven{grid-row:5}aside>.card:last-child{grid-row:6}
+ #help,#legend{display:none}#message{font-size:12px;line-height:1.3;min-height:2.6em;margin:0;align-self:end}
+ .controls{gap:5px}.controls button{min-height:49px;font-size:15px;padding:3px}#furnace{min-height:44px}#preview{width:46px}#cover{padding:5% 3%}#cover h2{font-size:17px}#cover p{font-size:11px}
+}
+
+</style>
+</head>
+<body><main>
+<header><h1><img src="assets/bakery/title.png" alt="さらちゃんの おやつオーブン"></h1><button style="margin-inline-start:auto;margin-inline-end:6px" id="audio" aria-pressed="true" type="button">音 ON</button><button id="pause" type="button" disabled>一時停止</button></header>
+<p id="help">同じ顔を5つ。隣のこげむしを追い払おう。2連鎖から十字の光が遠くの虫にも届く！</p>
+<div class="layout">
+<section class="board-frame" aria-label="ゲーム盤">
+<canvas id="board" tabindex="0" width="448" height="728" aria-label="8列13段のおやつの盤面"></canvas>
+<div id="cover"><img id="coverLogo" src="assets/bakery/title.png" alt=""><div id="cast"><img src="assets/bakery/front-1.png" alt=""><img src="assets/bakery/front-2.png" alt=""><img src="assets/bakery/front-3.png" alt=""><img src="assets/bakery/donut-cycles.png" alt=""><img src="assets/bakery/front-5.png" alt=""></div><h2 id="coverTitle">こげむしがやってきた！</h2><p id="coverText">全5面。こげむしを追い払い、注文のおやつをそろえよう。</p><button id="start" type="button" disabled>スタート</button><button id="retryOrder" type="button" hidden>別の手でこの面を遊ぶ</button></div>
+</section>
+<aside>
+<section id="orderCard" class="card"><div id="orderName">1/5　朝のメロンパン</div><div class="orderStats"><span>残り <b id="moves">11手</b></span><span><img src="assets/bakery/kogemushi.png" alt="こげむし"> <b id="bugs">2匹</b></span></div><small id="chainGoal">クロワッサン 0/5</small></section>
+<div class="card"><div class="caption">つぎの2個</div><canvas id="preview" width="112" height="112" aria-label="次のおやつ"></canvas></div>
+<dl class="card"><dt>とくてん</dt><dd id="score">0</dd><dt>さいこうきろく</dt><dd id="best">0</dd></dl>
+<div class="card"><div class="caption">オーブン</div><meter id="heat" min="0" max="15" value="0" aria-label="オーブンの熱"></meter><button id="furnace" type="button" disabled>下の段を やく</button></div>
+<div class="card oven"><div class="caption" id="breadName">丸パン</div><img id="loaf" src="assets/bakery/bread-0-0.png" alt="焼いているパン"><div id="bakeStatus"></div><meter id="bake" max="150" value="0" aria-label="パンの焼け具合"></meter></div><div class="card"><div id="rackLabel"></div><div id="rack"></div></div>
+</aside>
+</div>
+<p id="message" role="status" aria-live="polite">15こ消すと、オーブンで一番下の段を焼けるよ。</p>
+<div class="controls" aria-label="おやつの操作">
+<button data-action="left" aria-label="ひだり">←</button><button data-action="right" aria-label="みぎ">→</button>
+<button data-action="rotate">回す</button><button data-action="soft">下へ</button><button data-action="drop">落とす</button>
+</div>
+<p id="legend">キーボード　← → 移動 ／ ↑ 回す ／ ↓ 下へ ／ Space 落とす ／ X オーブン ／ P 一時停止</p>
+<small style="display:block;text-align:center;margin:6px"><a style="color:#edd6ba" href="https://amitaro.net/voice/voice_rule/" target="_blank" rel="noopener">声素材：あみたろの声素材工房</a></small></main><script type="module" src="js/oyatsu.js?v=orders5"></script></body>
+</html>
