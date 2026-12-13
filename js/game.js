@@ -1,8 +1,9 @@
 // AI Crew Games • four worlds
+import { emblem } from './rewards.js';
 import { machine, spectator, tube, oldBot } from './actors.js';
 import { loadRig, drawRig } from './rig.js';
 import { gaitPose, idlePose, airPose, SKID, CROUCH, clamp, STRIDE_WALK, STRIDE_RUN } from './anim.js';
-import { LEVELS, THEMES, TILE, ROWS } from './levels.js';
+import { LEVELS, THEMES, TILE, ROWS } from './levels.js?v=wing2';
 import * as SND from './audio.js';
 
 const VW = 1920, VH = 1080, STEP = 1 / 60;
@@ -73,7 +74,8 @@ const JUMP = ['KeyZ', 'Space', 'ArrowUp', 'KeyW'], DASH = ['KeyX', 'ShiftLeft', 
 const G = { scene: 'title', t: 0, sceneT: 0, lvl: 0, score: 0, coins: 0, lives: 3, time: 400, timeAcc: 0, mid: false,
             help: !TOUCH, assist: true, step12: false, paused: false, msg: '', msgT: 0 };
 let L = null;                 // current level runtime
-const P = { form: 'small' };  // player
+const P = { form: 'small', wing:false };
+const claimedLives = new Set(); // Replay a checkpoint without farming the same extra life.
 
 function loadLevel(i, fromMid) {
   const d = LEVELS[i], th = THEMES[d.theme];
@@ -84,12 +86,15 @@ function loadLevel(i, fromMid) {
     bars: d.bars.map(b => ({ cx: (b.c + 0.5) * TILE, cy: (b.r + 0.5) * TILE, len: b.len, speed: b.speed, a: 0 })),
     camX: 0, camMax: d.cols * TILE - VW, bossLock: false, bossDone: false, goalX: d.goal ? (d.goal + 0.5) * TILE : null,
   };
+  for(const prize of Object.values(d.rewards)){
+    if(claimedLives.has(prize.id)) L.map[prize.r][prize.c]='U';
+  }
   if (d.goal) L.map[9][d.goal] = 'S';
   for (const e of d.ents) spawnEnemy(e.type, (e.c + 0.5) * TILE, (e.r + 1) * TILE);
   if (d.boss) spawnEnemy('boss', (d.boss.c + 0.5) * TILE, 10 * TILE);
   const sc = safeColumn(fromMid && d.mid ? d.mid : d.start);
   Object.assign(P, {
-    warp:null, airJumps:1, x: (sc + 0.5) * TILE, y: floorRow(sc) > 0 ? floorRow(sc) * TILE : groundBelow(sc), vx: 0, vy: 0, facing: 1, onGround: true,
+    warp:null, airJumps:P.wing?1:0, x: (sc + 0.5) * TILE, y: floorRow(sc) > 0 ? floorRow(sc) * TILE : groundBelow(sc), vx: 0, vy: 0, facing: 1, onGround: true,
     jump: jumpParams(0), jumpHeld: false, airMax: PH.walkMax, runHold: 0, coyote: 0, buffer: 0, phase: 0, crouch: false, skid: false,
     hurt: 0, star: 0, starCombo: 0, freeze: 0, freezeKind: '', dead: false, deadT: 0, deadPit: false, combo: 0, shootT: 0, onLift: null, prevY: 0, goal: null,
   });
@@ -143,7 +148,7 @@ function boxOfP() {
 // ---------- score / effects ----------
 function addScore(n, x, y) { G.score += n; if (x !== undefined) L.fx.push({ k: 'text', x, y, t: 0, s: String(n) }); }
 function oneUp(x, y) { SND.sfx('oneup'); G.lives++; L.fx.push({ k: 'text', x, y, t: 0, s: '1UP' }); }
-function addCoin(x, y) { SND.sfx('coin'); G.coins++; G.score += 200; if (G.coins >= 100) { G.coins -= 100; oneUp(x ?? P.x, y ?? P.y - 200); } }
+function addCoin(x, y, amount=1) { SND.sfx('coin'); G.coins+=amount; G.score += 200*amount; if (G.coins >= 100) { G.coins -= 100; oneUp(x ?? P.x, y ?? P.y - 200); } }
 function say(t, d = 1.6) { G.msg = t; G.msgT = d; }
 function burst(x, y, color, n = 14, sp = 500) {
   for (let i = 0; i < n; i++) {
@@ -305,11 +310,22 @@ function hurtBoss(e, dmg) {
 // ---------- blocks / items ----------
 function headHit(c, r) {
   const ch = tileAt(c, r), cx = (c + 0.5) * TILE;
-  if (!(ch === 'B' && P.form !== 'small')) SND.sfx('bump');
+  const prize = L.d.rewards[r+':'+c];
+  if (prize || !(ch === 'B' && P.form !== 'small')) SND.sfx('bump');
   // knock out enemies and nudge items standing on the block
   for (const e of L.ents) if (e.active && e.type !== 'boss' && e.state !== 'flip' && Math.abs(e.x - cx) < TILE * 0.8 && Math.abs(e.y - r * TILE) < 6) flipEnemy(e, e.x < cx ? -1 : 1);
   for (const it of L.items) if (it.rise >= 1 && Math.abs(it.x - cx) < TILE * 0.8 && Math.abs(it.y - r * TILE) < 6) { it.vy = -700; if (it.kind === 'grow') it.vx = (it.x < cx ? -1 : 1) * PH.itemSpeed; }
-  if (ch === '?' || ch === 'C') {
+  if (prize && (ch==='?' || ch==='B')) {
+    L.map[r][c]='U'; L.bumps.push({c,r,t:0});
+    if(prize.kind==='coins'){
+      addCoin(cx,r*TILE,10);
+      for(let j=-2;j<=2;j++) L.fx.push({k:'coin',x:cx+j*29,y:r*TILE+Math.abs(j)*18,t:0});
+      say('隠しコイン ＋10',1.2);
+    }else{
+      SND.sfx('appear');
+      L.items.push({kind:prize.kind,id:prize.id,x:cx,y:(r+1)*TILE,rise:0,vx:0,vy:0,w:78,h:76});
+    }
+  } else if (ch === '?' || ch === 'C') {
     L.map[r][c] = 'U'; L.bumps.push({ c, r, t: 0 });
     if (ch === 'C') { addCoin(cx, r * TILE); L.fx.push({ k: 'coin', x: cx, y: r * TILE, t: 0 }); }
     else if (SND.sfx('appear'), P.form === 'small') L.items.push({ kind: 'grow', x: cx, y: (r + 1) * TILE, rise: 0, vx: PH.itemSpeed, vy: 0, w: 72, h: 72 });
@@ -327,12 +343,36 @@ function headHit(c, r) {
 function updateItems(dt) {
   for (const it of L.items) {
     if (it.rise < 1) { it.rise += dt * 1.6; it.y -= TILE * dt * 1.6; if (it.rise >= 1) it.y = Math.round(it.y / TILE) * TILE; continue; }
-    if (it.kind === 'grow') { if (moveBody(it, dt)) it.vx = -it.vx; }
+    if (it.kind==='life'||it.kind==='wing') {
+      // Float over the box, then glide toward the hero while they are nearby.
+      it.age=(it.age||0)+dt;
+      const dx=P.x-it.x, dy=P.y-22-it.y;
+      const dist=Math.hypot(dx,dy);
+      if(it.age>.22 && (dist<880 || it.follow)){
+        it.follow=true;
+        const f=Math.min(1,dt*1350/Math.max(1,dist));
+        it.x+=dx*f; it.y+=dy*f;
+      }
+    } else if (it.kind === 'grow') { if (moveBody(it, dt)) it.vx = -it.vx; }
     else if (it.kind === 'star') { if (moveBody(it, dt)) it.vx = -it.vx; if (it.onGround) it.vy = -1150; }
     else if (it.vy !== 0) moveBody(it, dt);
     if (it.y > ROWS * TILE + 200) it.dead = true;
     if (!P.dead && rectHit(boxOfP(), boxOfE(it))) {
       it.dead = true;
+      if(it.kind==='life'){
+        if(!claimedLives.has(it.id)){
+          claimedLives.add(it.id); oneUp(P.x,P.y-165); say('1UP　残り '+G.lives,1.3);
+          burst(it.x,it.y-40,'#ff6892');
+        }
+        continue;
+      }
+      if(it.kind==='wing'){
+        SND.sfx('power');addScore(1000,it.x,it.y-90);
+        if(!P.wing){ P.wing=true; P.airJumps=1; say(TOUCH?'羽ゲット！ 空中でもう一度 A':'羽ゲット！ 空中でもう一度跳べる',2); }
+        else say('羽ボーナス ＋1000',1.1);
+        burst(it.x,it.y-40,'#98faff');
+        continue;
+      }
       if (it.kind === 'star') { SND.sfx('star'); if (P.star > 0) SND.music(null); P.star = PH.starTime; P.starCombo = 0; addScore(1000, P.x, P.y - 200); say('無敵！', 1.0); continue; }
       if (P.form === 'small') powerUp('grow');
       else if (it.kind === 'wave' && P.form === 'big') powerUp('wave');
@@ -396,7 +436,7 @@ function updatePlayer(dt) {
     const d = PH.stop * dt; P.vx = Math.abs(P.vx) <= d ? 0 : P.vx - Math.sign(P.vx) * d;
   }
 
-  if (P.onGround || P.onLift) P.airJumps = 1;
+  if (P.onGround || P.onLift) P.airJumps = P.wing ? 1 : 0;
   P.coyote = P.onGround ? PH.coyote : Math.max(0, P.coyote - dt);
   P.buffer = jumpPress ? PH.buffer : Math.max(0, P.buffer - dt);
   const wantJump = G.assist ? P.buffer > 0 : jumpPress;
@@ -404,7 +444,7 @@ function updatePlayer(dt) {
     P.jump = jumpParams(Math.abs(P.vx)); P.vy = -P.jump.v0; P.onGround = false; P.onLift = null; SND.sfx(P.form === 'small' ? 'jump' : 'jumpBig');
     P.coyote = 0; P.buffer = 0; P.jumpHeld = true;
     P.airMax = Math.abs(P.vx) > PH.walkMax ? PH.runMax : PH.walkMax;
-  } else if (jumpPress && !P.onGround && !P.onLift && P.coyote <= 0 && P.airJumps > 0) {
+  } else if (jumpPress && !P.onGround && !P.onLift && P.coyote <= 0 && P.wing && P.airJumps > 0) {
     // double jump: one extra jump in the air, refilled on landing or after stomping an enemy
     P.airJumps--; P.jump = jumpParams(0); P.vy = -P.jump.v0; P.jumpHeld = true; P.buffer = 0;
     if (dash) P.airMax = PH.runMax;
@@ -488,7 +528,7 @@ function updatePlayer(dt) {
       else { toShell(e); SND.sfx('stomp'); }
       if (P.combo >= COMBO.length) oneUp(e.x, eb.t); else addScore(COMBO[P.combo], e.x, eb.t);
       P.combo++;
-      P.airJumps = 1; P.y = eb.t; P.jump = jumpParams(0); P.vy = -1440; P.jumpHeld = jumpKey; P.onGround = false; P.onLift = null;
+      P.airJumps = P.wing ? 1 : 0; P.y = eb.t; P.jump = jumpParams(0); P.vy = -1440; P.jumpHeld = jumpKey; P.onGround = false; P.onLift = null;
     } else if (e.state === 'shell') { kick(e, P.x); addScore(400, e.x, eb.t); }
     else if (!(e.state === 'kicked' && e.kickGrace > 0)) takeHit();
   }
@@ -537,7 +577,7 @@ function updateGoal(dt) {
   }
 }
 function afterDeath() {
-  G.lives--; P.form = 'small'; G.sceneT = 0;
+  G.lives--; P.wing=false; P.airJumps=0; P.form = 'small'; G.sceneT = 0;
   G.scene = G.lives <= 0 ? 'gameover' : 'intro';
 }
 
@@ -657,7 +697,7 @@ function update(dt) {
   if (hit('KeyC')) G.assist = !G.assist;
   const start = hit('Enter', ...JUMP);
   if (G.scene === 'title') {
-    if (start) { SND.sfx('select'); Object.assign(G, { lvl: Math.max(0,preview), score: 0, coins: 0, lives: 3, mid: false, sceneT: 0, scene: 'intro' }); P.form = 'small'; }
+    if (start) { P.wing=false; claimedLives.clear(); SND.sfx('select'); Object.assign(G, { lvl: Math.max(0,preview), score: 0, coins: 0, lives: 3, mid: false, sceneT: 0, scene: 'intro' }); P.form = 'small'; }
   } else if (G.scene === 'intro') {
     if (G.sceneT > 2.2) { loadLevel(G.lvl, G.mid); G.scene = 'play'; G.sceneT = 0; }
   } else if (G.scene === 'play') {
@@ -807,12 +847,26 @@ function drawTile(ch, x, y, c, r) {
   const th = L.th;
   for (const b of L.bumps) if (b.c === c && b.r === r) y -= Math.sin(b.t / 0.2 * Math.PI) * 18;
   const tm = L.d.theme, T1 = TILE + 1;
+  const reward=L.d.rewards[r+':'+c];
+  if(ch==='?' && reward){
+    ctx.drawImage(IMG.block,x,y,T1,T1);
+    ctx.fillStyle='#122240';ctx.beginPath();ctx.roundRect(x+13,y+13,70,70,12);ctx.fill();
+    emblem(ctx,reward.kind,x+48,y+49,73);return;
+  }
   const timg = k => IMG[`${tm}_${k}`];
   if ((ch === '#' && timg('top')) || (ch === 'X' && IMG.fort_fill)) {
     const above = tileAt(c, r - 1);
     ctx.drawImage(ch === 'X' ? IMG.fort_fill : (above !== '#' && above !== 'X' ? timg('top') : timg('fill')), x, y, T1, T1); return;
   }
-  if ((ch === 'B' || ch === '*') && timg('brick')) { ctx.drawImage(timg('brick'), x, y, T1, T1); return; }
+  if ((ch === 'B' || ch === '*') && timg('brick')) {
+    ctx.drawImage(timg('brick'), x, y, T1, T1);
+    if(reward?.hidden){
+      const flash=Math.max(0,Math.cos(G.t*2.6+c))**14;
+      ctx.save();ctx.translate(x+74,y+21);ctx.scale(flash,flash);
+      ctx.fillStyle='#fffcc0';ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(4,-4);ctx.lineTo(15,0);ctx.lineTo(4,4);ctx.lineTo(0,17);ctx.lineTo(-4,4);ctx.lineTo(-15,0);ctx.lineTo(-4,-4);ctx.fill();ctx.restore();
+    }
+    return;
+  }
   if (ch === 'S' && IMG.hard) { ctx.drawImage(IMG.hard, x, y, T1, T1); return; }
   if ((ch === '?' || ch === 'C') && IMG.block) {
     ctx.drawImage(IMG.block, x, y, T1, T1);
@@ -1135,6 +1189,10 @@ function drawHUD() {
   ctx.fillText(`STAGE ${LEVELS[Math.min(G.lvl, LEVELS.length-1)].name}`, 800, 60);
   ctx.fillText(`TIME ${G.scene === 'play' ? String(Math.max(0, G.time)).padStart(3, '0') : '---'}`, 1180, 60);
   ctx.fillText(`残り ×${G.lives}`, 1560, 60); ctx.restore();
+  if(P.wing && G.scene==='play'){
+    ctx.save();if(!P.airJumps && !P.onGround)ctx.globalAlpha=.38;
+    emblem(ctx,'wing',TOUCH?600:1485,46,72);ctx.restore();
+  }
   if (G.help && G.scene === 'play') {
     ctx.fillStyle = 'rgba(10,14,22,.5)'; ctx.fillRect(20, 104, 1300, 44);
     ctx.fillStyle = '#e8ecf3'; ctx.font = '24px -apple-system, "Hiragino Sans", sans-serif';
@@ -1222,7 +1280,10 @@ function draw() {
   for (const it of L.items) {   // drawn before the blocks so a rising item comes out of its block
     const x = it.x - L.camX, y = it.y;
     ctx.save();
-    if (it.kind === 'star') {
+    if (it.kind==='life'||it.kind==='wing'){
+      ctx.shadowColor=it.kind==='life'?'#ff4879':'#68ebff';ctx.shadowBlur=14;
+      emblem(ctx,it.kind,x,y-43+Math.sin(G.t*6)*5,86);
+    } else if (it.kind === 'star') {
       drawStarIcon(x, y - 38, 40, G.t);
     } else if (it.kind === 'grow' && IMG.grow) {
       spr('grow', x, y - 2 + Math.sin(G.t * 6) * 3, 76, it.vx > 0);
@@ -1264,6 +1325,11 @@ function draw() {
     const x = s.x - L.camX; ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(x, s.y, 0, x, s.y, 56); g.addColorStop(0, '#fff'); g.addColorStop(0.3, '#ff6a3c'); g.addColorStop(1, 'rgba(255,40,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, s.y, 56, 30, 0, 0, 7); ctx.fill(); ctx.restore();
+  }
+  if(P.wing && !P.dead && !P.warp && !P.goal){
+    ctx.save();ctx.translate(P.x-L.camX-P.facing*17,P.y-(P.crouch?55:P.form==='small'?68:97));
+    ctx.scale(-P.facing,1);ctx.rotate(P.onGround?.08*Math.sin(G.t*5):.35*Math.sin(G.t*18));
+    emblem(ctx,'wing',20,0,P.form==='small'?61:74);ctx.restore();
   }
   if(P.warp){
     const pipe=L.d.pipes[+P.warp.out];

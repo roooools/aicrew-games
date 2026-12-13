@@ -158,7 +158,8 @@ function course([title,theme,route],i) {
         gap(x+9,x+12); b.e(foe,x+7,5).coins(x+9,x+12,4);
         break;
       case 'L': // shuttle
-        gap(x+4,x+17); b.lift(x+5,8,5-wide,'x',8,speed).coins(x+9,x+12,6);
+        gap(x+4,x+17); b.lift(x+5,8,5-wide,'x',7,speed).coins(x+9,x+10,6);
+        b.plat(x+9,x+10,9);
         if(w>2)b.e('wasp',x+13,5);
         break;
       case 'B': // mine galleries
@@ -170,13 +171,13 @@ function course([title,theme,route],i) {
           .coins(x+6,x+9,5).coins(x+14,x+17,8).e(foe,x+11).e('shell',x+16,4);
         break;
       case 'A': // sky islands
-        gap(x+3,x+19);
-        b.plat(x+5,x+9-wide,8).plat(x+12,x+16-wide,6).coins(x+12,x+14,5);
+        gap(x+3,x+17);
+        b.plat(x+5,x+10-wide,8).plat(x+12,x+17-wide,6).coins(x+12,x+14,5);
         if(w>2)b.e('wasp',x+10,4);
         break;
       case 'S': // vertical elevators
-        gap(x+3,x+19); b.lift(x+5,9,3,'y',-3,speed).lift(x+14,6,3,'y',3,speed+15)
-          .plat(x+10,x+11,7).coins(x+10,x+11,5);
+        gap(x+3,x+17); b.lift(x+5,9,3,'y',-3,speed).lift(x+14,6,3,'y',3,speed+15)
+          .plat(x+9,x+12,7).coins(x+10,x+11,5);
         break;
       case 'F': // rotating sentries
         b.bar(x+6,7,4+wide,1.35+tier*.08).bar(x+16,8,4+wide,-1.6-tier*.07);
@@ -212,3 +213,54 @@ LEVELS.forEach((b,i)=>{
     return {c,r,base,entry:id===0,x:(c+1)*TILE,y:r*TILE};
   });
 });
+
+// Rewards keep the tile's normal collision and appearance. A concealed cache
+// replaces a brick's break action, even for a fully powered hero.
+function stock(b,i) {
+  b.rewards = {};
+  function box(c,kind,r=6,hidden=false) {
+    const key=r+':'+c;
+    if (!'.BC'.includes(b.map[r][c]) || b.rewards[key]) throw Error(b.name+' reward overlap '+key);
+    b.set(c,r,hidden?'B':'?');
+    b.rewards[key]={kind,hidden,c,r,id:b.name+'@'+key};
+  }
+  function cache(c,kind,r=6) { box(c,kind,r,true); }
+  if(i===0){
+    box(7,'wing'); box(97,'wing'); box(51,'life'); cache(155,'life');
+    cache(19,'coins'); b.row(6,113,'?').row(6,162,'C?');
+    b.e('walker',53).e('shell',162);
+    b.pillar(38,1);
+  }else if(i===1){
+    box(7,'wing'); box(114,'wing'); box(41,'life'); cache(149,'life',5);
+    cache(63,'coins',5); b.row(6,85,'?').row(6,155,'?');
+    b.e('walker',51).e('walker',156);
+    b.plat(94,95,8);
+  }else if(i===2){
+    box(7,'wing'); box(115,'wing',4); box(46,'life',3); cache(160,'life',4);
+    cache(25,'coins',2); b.row(6,11,'?').row(3,77,'B').row(6,169,'?');
+    b.e('walker',168);
+    b.plat(54,55,9).plat(125,126,9);
+  }else if(i===3){
+    box(13,'wing'); box(90,'wing'); box(40,'life'); cache(102,'life');
+    cache(16,'coins'); b.row(6,56,'?').e('walker',49);
+  }else{
+    const last=b.goal ? b.goal-12 : b.arena.start-7;
+    box(6,'wing'); box(97,'wing');
+    box([46,69,45,70][i%4],'life');
+    cache(7+(i%2)*3,'coins');
+    // Alternate the hiding place between the last ridge and a group of bricks.
+    const secret=last-(i%2?3:28);
+    cache(secret,'life');
+    const supply=last-50;
+    box(supply,'wing');
+    b.set(43,6,'?').set(last-5,6,'?');
+    if(b.map[6][secret+1]==='.') b.set(secret+1,6,'B');
+    const extra=[
+      [44,164],[91],[44],[140,190],
+      [44,213],[92,188],[45,189],[92,236],
+      [44,237],[92,260],[45,236],[44,261]
+    ][i-4];
+    extra.forEach((c,j)=>b.e(j===0?'walker':(b.world===4?'fox':'shell'),c));
+  }
+}
+LEVELS.forEach(stock);
