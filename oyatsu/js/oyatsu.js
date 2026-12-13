@@ -1,4 +1,4 @@
-import {BUG,orders,crossOrigin,bugsHit} from './bakery-orders.js?v=orders5';
+import {BUG,orders,crossOrigin,bugsHit} from './bakery-orders.js?v=twenty14';
 import { audible, toggleAudio, playMusic, finishMusic, sound } from './bakery-audio.js?v=ami1';
 import { COLS, ROWS, COLORS, makeBoard, getCells, fits, rotatePiece, landing, gravity, groupsToClear } from './oyatsu-rules.js?v=orders';
 
@@ -49,13 +49,25 @@ const breads=['丸パン','クロワッサン','三つ編みパン'];
 const bakeGoal=150;
 let angle=0,targetAngle=0,plunge=0;
 let turns=0, pops=[], drops=[], banner='', bannerLeft=0, viewX=0, viewY=0;
-let stage=new URLSearchParams(location.search).get('order')==='reserve'?1:0, moves=orders[stage].limit,peak=0, queueIndex=0, stageScore=0, outcome='', beams=[];
-const ingredientNames=["","メロン","クロワッサン","お米","ドーナツ"];
+const reserve=new URLSearchParams(location.search).get('order')==='reserve';
+const progressKey='sara-oyatsu-progress';
+let stage=reserve?1:0,stageScore=0;
+if(!reserve){
+  try{
+    const saved=JSON.parse(localStorage.getItem(progressKey));
+    if(Number.isInteger(saved?.stage)&&saved.stage>0&&saved.stage<orders.length&&Number.isSafeInteger(saved.score)&&saved.score>=0){
+      stage=saved.stage;
+      stageScore=saved.score;
+    }
+  }catch{}
+}
+let moves=orders[stage].limit,peak=0,queueIndex=0,outcome='',beams=[];
+const ingredientNames=["","メロン","クロワッサン","お米","ドーナツ","さら"];
 let delivered=[];
 let placed=0, bonusTaken=false;
 function objective(){
   const o=orders[stage],bugs=board.flat().filter(c=>c===BUG).length;
-  $('stageLabel').textContent=(stage+1)+' / '+orders.length;
+  $('stageLabel').textContent='第'+(stage+1)+'面 / '+orders.length;
   $('hint').textContent=o.hint;
   $('orderName').textContent=(stage+1)+'/'+orders.length+'　'+o.name;
   $('moves').textContent=moves+'手';
@@ -68,13 +80,19 @@ function objective(){
 function finish(result){
   outcome=result;mode='over';active=null;finishMusic();
   const won=result==='clear',last=stage===orders.length-1;
-  $('coverTitle').textContent=won?(last?'完売！ 本日の営業終了':'売り場クリア！'):(result==='limit'?'手数がなくなった！':'オーブンがいっぱい！');
+  if(won&&!reserve){
+    try{
+      if(last)localStorage.removeItem(progressKey);
+      else localStorage.setItem(progressKey,JSON.stringify({stage:stage+1,score}));
+    }catch{}
+  }
+  $('coverTitle').textContent=won?(last?'完売！ 本日の営業終了':'第'+(stage+1)+'面クリア！'):(result==='limit'?'手数がなくなった！':'オーブンがいっぱい！');
   $('coverText').textContent=won?'最大 '+peak+'連鎖　・　合計 '+score+'点':orders[stage].hint;
   if(orders[stage].firstCatchBonus&&won){
     $('coverText').textContent=placed+'手で達成　・　最大'+peak+'連鎖　・　この面 '+(score-stageScore)+'点';
   }
   $('retryOrder').hidden=!(won&&orders[stage].firstCatchBonus);
-  $('start').textContent=won?(last?'最初から遊ぶ':'次の売り場へ'):'この売り場をやり直す';
+  $('start').textContent=won?(last?'最初から遊ぶ':'第'+(stage+2)+'面へ'):'この売り場をやり直す';
   $('cover').hidden=false;updateControls();
 }
 function updateBakery(){
@@ -159,6 +177,7 @@ function recipe(){
   return fixed||[takeColor(),turns%3===1?5:takeColor()];
 }
 function start(){
+  $('fromStart').hidden=true;
   playMusic(true,true);
   if(outcome==='clear'){
     stage=(stage+1)%orders.length;stageScore=stage?score:0;
@@ -292,7 +311,15 @@ function tile(context,x,y,color,size,{ghost=false,flash=0}={}){
   context.restore();
 }
 function drawPreview(){
-  previewCtx.clearRect(0,0,112,112);
+  previewCtx.clearRect(0,0,112,56);
+  if(moves<=1){
+    preview.setAttribute('aria-label','最後の一手');
+    previewCtx.fillStyle='#ffda8b';
+    previewCtx.font='22px Bakery';
+    previewCtx.fillText('―',45,36);
+    return;
+  }
+  preview.setAttribute('aria-label','次のペア　'+nextColors.map(color=>ingredientNames[color]).join('、'));
   nextColors.forEach((color,i)=>tile(previewCtx,i*56,0,color,56));
 }
 const candyLight=['','#ceff86','#ffd78e','#a0ebff','#ffaace','#ffdc70'];
@@ -521,7 +548,15 @@ function loop(now){
   advance(Math.min(80,Math.max(0,now-last)));last=now;draw();
   requestAnimationFrame(loop);
 }
-if(stage===1){
+if(stage>0&&!reserve){
+  $('start').textContent='第'+(stage+1)+'面からつづける';
+  $('fromStart').hidden=false;
+  $('fromStart').addEventListener('click',()=>{
+    stage=0;stageScore=0;
+    $('start').click();
+  });
+}
+if(reserve){
   $('coverTitle').textContent=orders[stage].name;$('coverText').textContent=orders[stage].hint;
   $('orderName').textContent='2/'+orders.length+'　'+orders[stage].name;$('moves').textContent='2手';$('chainGoal').textContent='初手で虫を取ると ＋1手';
 }
