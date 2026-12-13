@@ -438,9 +438,13 @@ function updatePlayer(dt) {
 
   if (P.onGround || P.onLift) P.airJumps = P.wing ? 1 : 0;
   P.coyote = P.onGround ? PH.coyote : Math.max(0, P.coyote - dt);
-  P.buffer = jumpPress ? PH.buffer : Math.max(0, P.buffer - dt);
+  // Without wings, an airborne tap must not launch a new jump on landing.
+  // Preserve the short grace period for stepping off the edge of a platform.
+  const groundWindow = P.onGround || (G.assist && P.coyote > 0);
+  P.buffer = !P.wing && !groundWindow ? 0 :
+    jumpPress ? PH.buffer : Math.max(0, P.buffer - dt);
   const wantJump = G.assist ? P.buffer > 0 : jumpPress;
-  if (wantJump && (P.onGround || (G.assist && P.coyote > 0))) {
+  if (wantJump && groundWindow) {
     P.jump = jumpParams(Math.abs(P.vx)); P.vy = -P.jump.v0; P.onGround = false; P.onLift = null; SND.sfx(P.form === 'small' ? 'jump' : 'jumpBig');
     P.coyote = 0; P.buffer = 0; P.jumpHeld = true;
     P.airMax = Math.abs(P.vx) > PH.walkMax ? PH.runMax : PH.walkMax;
@@ -804,6 +808,46 @@ function playerPose() {
   }
   if (P.shootT > 0) o.pose = { ...o.pose, armN_u: 92, armN_f: -4, torso: (o.pose.torso || 0) - 4 };
   return o;
+}
+
+// Soften only the two scenery planes once. Mirror the margins so the blur
+// never samples transparent black across a scrolling tile seam.
+function focusLayer(image, radius) {
+  const surface = (w,h) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    return canvas.getContext('2d');
+  };
+  const w = Math.round(image.width / 3), h = Math.round(image.height / 3), pad = 10;
+  const src = surface(w + pad*2, h + pad*2);
+  src.imageSmoothingQuality = 'high';
+  src.drawImage(image, pad, pad, w, h);
+  const out = surface(w,h);
+  if ('filter' in out) {
+    // Reflect the left and right strips, then the full width including corners.
+    const mirror = (dx,dy,sx,sy,sw,sh,flipX,flipY) => {
+      src.save();src.translate(dx,dy);src.scale(flipX,flipY);
+      src.drawImage(src.canvas,sx,sy,sw,sh,0,0,sw,sh);src.restore();
+    };
+    mirror(pad,pad,pad,pad,pad,h,-1,1);
+    mirror(w+pad,pad,w,pad,pad,h,-1,1);
+    mirror(0,pad,0,pad,w+2*pad,pad,1,-1);
+    mirror(0,h+pad,0,h,w+2*pad,pad,1,-1);
+    out.filter = 'blur(' + radius/3 + 'px)';
+    out.drawImage(src.canvas,-pad,-pad);
+  } else {
+    // WebKit without canvas filters: a smaller intermediate softens fine detail.
+    const low = surface(Math.round(image.width/(radius*2)),Math.round(image.height/(radius*2)));
+    low.drawImage(src.canvas,pad,pad,w,h,0,0,low.canvas.width,low.canvas.height);
+    out.drawImage(low.canvas,0,0,w,h);
+    low.canvas.width=0;
+  }
+  src.canvas.width=0;
+  return out.canvas;
+}
+for(const name of Object.keys(IMG)){
+  if(name.startsWith('bg_')) IMG[name]=focusLayer(IMG[name],5.5);
+  if(name.startsWith('bgmid_')) IMG[name]=focusLayer(IMG[name],3.2);
 }
 
 // one wide picture repeated sideways; every other copy is mirrored so the edges always meet

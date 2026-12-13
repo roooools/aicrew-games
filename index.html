@@ -99,6 +99,9 @@
                  color: rgba(233,255,253,.75); text-shadow: none; }
   #title .foot { position: absolute; left: 3cqw; right: 3cqw; bottom: 3.2cqh; display: flex; justify-content: space-between;
                  font-size: .95cqw; letter-spacing: .3em; color: rgba(233,255,253,.55); opacity: 0; animation: fadeUp .6s 1.4s forwards; }
+  #title .version { position: absolute; bottom: 3.2cqh; left: 50%; transform: translateX(-50%);
+                    font-size: clamp(11px,1.55cqw,24px); font-weight: 700; letter-spacing: .13em;
+                    color: #affff4; text-shadow: 0 1px 4px #001025; white-space: nowrap; }
   #title .scan { position: absolute; inset: 0; pointer-events: none; opacity: .18;
                  background: repeating-linear-gradient(0deg, rgba(0,0,0,.5) 0 1px, transparent 1px 4px); }
   #title .corner { position: absolute; width: 4cqw; height: 4cqw; border: 2px solid rgba(127,227,223,.6); }
@@ -155,6 +158,7 @@
   <div class="logo"><span class="ai">AI CREW</span><span class="games">GAMES</span></div>
   <div class="press" id="pressStart"><em>&#9656;</em><b>PRESS START</b><em>&#9666;</em><span class="hint jp" id="startHint"></span></div>
   <div class="foot"><span>&copy; ROLLS Co.,Ltd.</span><span>4 WORLDS　16 STAGES</span></div>
+  <span class="version">Ver. 1.0.1</span>
   <div class="flash"></div>
 </div>
 <div class="ov" id="ending">
@@ -185,6 +189,6 @@
 </div>
 <script type="module" src="js/audio.js"></script>
 <script type="module" src="js/touch.js?v=3way"></script>
-<script type="module" src="js/game.js?v=wing2"></script>
+<script type="module" src="js/game.js?v=1.0.1"></script>
 </body>
 </html>
