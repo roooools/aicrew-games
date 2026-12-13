@@ -23,7 +23,7 @@ function audioPath(name){
   if(results.includes(name))return name;
   return (materials.includes(name)?'fx-':'ami-')+name;
 }
-const files=[...results,...reactions.flat(),...baking,...materials].map(name=>fetch('assets/bakery/'+audioPath(name)+'.mp3').then(async response=>{
+const files=[...results,...reactions.flat(),...baking,...materials].map(name=>fetch('assets/bakery/'+audioPath(name)+'.mp3'+(name==='result-miss'?'?v=hau14':'')).then(async response=>{
   if(!response.ok)return null;
   return [name,await response.arrayBuffer()];
 }).catch(()=>null));

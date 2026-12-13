@@ -55,5 +55,6 @@ THE SOFTWARE.
 ゲーム用セリフ https://amitaro.net/voice/game_01/
 対象 assets/bakery/ami-*.mp3
 
-結果ボイス　VOICEVOX:ずんだもん（あまあま・なみだめ）
+クリア　VOICEVOX:ずんだもん（あまあま）
+再挑戦　VOICEVOX:雨晴はう（ノーマル）
 https://voicevox.hiroshiba.jp/
