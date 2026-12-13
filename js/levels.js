@@ -1,4 +1,4 @@
-// Stage data for 1-1 .. 1-4. Layouts are original; only the kinds of elements follow the genre.
+// Stage data for 1-1 .. 4-4. Layouts are original; only the kinds of elements follow the genre.
 // Tiles: # ground  B brick  ? power block  C coin block  U used block  S stone  X fortress wall
 //        K platform top (solid)  k platform trunk (decor)  o coin  P plasma (deadly)
 export const TILE = 96, ROWS = 12;
@@ -104,7 +104,7 @@ function l14() {
   b.plasma(42, 45).fill(43, 44, 7, 7, 'X');
   b.fill(48, 56, 2, 3, 'X').bar(52, 4, 5, 1.8).e('shell', 54);
   b.plasma(58, 61).fill(59, 60, 8, 8, 'X');
-  b.bar(66, 6, 6, -1.7).e('walker', 70);
+  b.bar(66, 6, 6, -1.7).e('walker', 63);
   b.plasma(75, 81).lift(75, 7, 2, 'x', 4, 200);
   b.fill(84, 88, 2, 4, 'X').bar(88, 7, 5, 2.2).e('walker', 92).e('walker', 93.5);
   b.plasma(96, 99).fill(97, 98, 8, 8, 'X');
@@ -116,8 +116,99 @@ function l14() {
   b.gate = { c: 130, r0: 2, r1: 9 };
   b.fill(130, 130, 2, 9, 'X');
   b.end = 140;
-  b.mid = 72;
+  b.mid = 73;
   return b;
 }
 
-export const LEVELS = [l11(), l12(), l13(), l14()];
+// Each letter is a 24-column encounter. Flat landings separate the patterns.
+const routes = [
+  ['黄昏の運河','over','DRLBCAR'], ['鉱石回廊','under','CDBFALSR'],
+  ['風車の尾根','sky','ALRSBFAL'], ['鋳造炉','fort','FDBSLFCR'],
+  ['雷雲航路','sky','ASLRBSAFL'], ['氷晶坑道','under','BCFSRLDAS'],
+  ['極光の丘','over','RDSBLSFAR'], ['極夜の塔','fort','FLBSFCRLS'],
+  ['灰の都','over','RFBSDALSRF'], ['断層リフト','sky','LASBLSAFSL'],
+  ['深層動力路','under','CFSRBFLDSF'], ['最終中枢','fort','FSBLFRSALF']
+];
+function course([title,theme,route],i) {
+  const w=2+Math.floor(i/4), s=i%4+1, tier=i+1, last=24+route.length*24;
+  const b=new Builder(`${w}-${s}`,last+(s===4?48:32),theme,400-tier*7);
+  b.title=title;
+  b.ground(0,b.cols-1,theme==='fort'?'X':'#');
+  if(theme==='fort') b.fill(0,b.cols-1,0,0,'X');
+  b.row(6,7,'B?C').coins(11,13,7);
+  if(i>0){
+    if(s===1)b.up(12,3).coins(13,15,5);
+    if(s===2)b.pillar(14,2,'S',2).row(4,14,'CC');
+    if(s===3)b.gap(14,16).coins(14,16,6);
+    if(s===4)b.bar(14,7,4,1+.1*tier);
+  }
+  const mob=w===2?'fox':w===3?'wasp':'titan';
+  b.e(mob,20);
+  const gap=(a,z)=>theme==='fort'?b.plasma(a,z):b.gap(a,z);
+  [...route].forEach((k,j)=>{
+    const x=24+j*24, wide=w-2, speed=134+8*tier;
+    const foe=[mob,'shell',w>2?'wasp':'fox','hopper',mob,'fox'][(i+j)%6];
+    switch(k) {
+      case 'D': // twin sluices
+        gap(x+4,x+5+wide); gap(x+14,x+16+wide);
+        b.coins(x+4,x+7,7).pillar(x+10,2,'S',2).coins(x+14,x+17,6);
+        break;
+      case 'R': // ridges
+        b.up(x+3,4).pillar(x+7,4,'S',2).down(x+14,3);
+        gap(x+9,x+12); b.e(foe,x+7,5).coins(x+9,x+12,4);
+        break;
+      case 'L': // shuttle
+        gap(x+4,x+17); b.lift(x+5,8,5-wide,'x',8,speed).coins(x+9,x+12,6);
+        if(w>2)b.e('wasp',x+13,5);
+        break;
+      case 'B': // mine galleries
+        b.row(6,x+3,'BBCBBBB').row(5,x+12,'BB?BBBB').coins(x+5,x+8,8)
+          .e(foe,x+10).e('fox',x+17);
+        break;
+      case 'C': // upper and lower lanes
+        b.up(x+2,3).row(6,x+5,'BBBBBB').row(5,x+14,'BBBBB')
+          .coins(x+6,x+9,5).coins(x+14,x+17,8).e(foe,x+11).e('shell',x+16,4);
+        break;
+      case 'A': // sky islands
+        gap(x+3,x+19);
+        b.plat(x+5,x+9-wide,8).plat(x+12,x+16-wide,6).coins(x+12,x+14,5);
+        if(w>2)b.e('wasp',x+10,4);
+        break;
+      case 'S': // vertical elevators
+        gap(x+3,x+19); b.lift(x+5,9,3,'y',-3,speed).lift(x+14,6,3,'y',3,speed+15)
+          .plat(x+10,x+11,7).coins(x+10,x+11,5);
+        break;
+      case 'F': // rotating sentries
+        b.bar(x+6,7,4+wide,1.35+tier*.08).bar(x+16,8,4+wide,-1.6-tier*.07);
+        gap(x+10,x+11+wide); b.coins(x+10,x+13,5);
+        break;
+    }
+    if(j===2 || j===route.length-2)b.row(6,x+20,'B?B');
+    else if(j===4)b.row(6,x+20,'B*B');
+    else if(j%3===1 && j!==3)b.e(mob,x+20);
+  });
+  b.mid=96;
+  // Place the shortcut in a different encounter on each route.
+  b.shortcut=[14,24,48,24,48,24,72,48,72,48,72,48][i];
+  if(s!==4){b.up(last+2,4).pillar(last+6,4,'S',2); b.goal=last+12;}
+  else {
+    b.row(6,last+2,'B?B');
+    b.arena={start:last+7,end:last+26}; b.boss={c:last+21};
+    b.gate={c:last+26,r0:1,r1:9}; b.fill(last+26,last+26,1,9,'X');
+    b.end=last+35;
+  }
+  return b;
+}
+export const LEVELS=[l11(),l12(),l13(),l14(),...routes.map(course)];
+LEVELS.forEach((b,i)=>{
+  b.world=1+Math.floor(i/4);
+  // [left column, rim row, base row]; the cyan tube is one-way.
+  const pair=[
+    [[25,8,10],[71,8,10]], [[22,8,10],[78,8,10]],
+    [[17,6,8],[100,6,8]], [[10,8,10],[71,8,10]]
+  ][i] || [[b.shortcut,8,10],[120+24*((i-4)%3),8,10]];
+  b.pipes=pair.map(([c,r,base],id)=>{
+    b.fill(c,c+1,r,base-1,'W');
+    return {c,r,base,entry:id===0,x:(c+1)*TILE,y:r*TILE};
+  });
+});

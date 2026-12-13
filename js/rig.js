@@ -49,6 +49,8 @@ function findSole(im) {
 
 export async function loadRig(url) {
   const data = await (await fetch(url)).json();
+  data.small.parts.head.scale *= 1.36;
+  for(const [name,p] of Object.entries(data.small.parts)) if(name!=="head") p.widthFactor=name==="torso"?1.35:1.24;
   for (const form of Object.values(data)) {
     for (const p of Object.values(form.parts)) {
       p.image = await loadImage(p.img);
@@ -127,7 +129,7 @@ export function drawRig(ctx, form, pose, x, groundY, height, facing, opt = {}) {
     ctx.save();
     ctx.translate(e.wp[0], e.wp[1]);
     ctx.rotate(-e.ang * D2R);
-    ctx.scale(p.scale, p.scale);
+    ctx.scale(p.scale * (p.widthFactor || 1), p.scale);
     ctx.drawImage(e.dark ? p.dark : p.image, -p.pts.pv[0], -p.pts.pv[1]);
     ctx.restore();
   }

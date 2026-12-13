@@ -29,15 +29,11 @@ if (TOUCH) {
     for (const c of want) if (!dKeys.has(c)) { hold(c); buzz(); }
     dKeys = want;
     for (const arm of dpad.querySelectorAll('[data-arm]')) arm.classList.toggle('on', want.has(arm.dataset.arm));
-    const k = Math.min(1, Math.hypot(dx, dy)), a = Math.atan2(dy, dx);
-    dpad.style.setProperty('--kx', `${Math.cos(a) * k * 28}%`);
-    dpad.style.setProperty('--ky', `${Math.sin(a) * k * 28}%`);
   };
   const dpadEnd = () => {
     for (const c of dKeys) drop(c);
     dKeys = new Set(); dFinger = null;
     for (const arm of dpad.querySelectorAll('[data-arm]')) arm.classList.remove('on');
-    dpad.style.setProperty('--kx', '0%'); dpad.style.setProperty('--ky', '0%');
   };
 
   // ---- buttons: each finger holds at most one; sliding moves it to the button underneath ----
