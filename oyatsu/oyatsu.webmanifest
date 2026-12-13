@@ -1,0 +1,11 @@
+{
+  "name":"さらちゃんのおやつオーブン",
+  "short_name":"おやつオーブン",
+  "start_url":"./",
+  "scope":"./",
+  "display":"fullscreen",
+  "orientation":"portrait",
+  "background_color":"#071629",
+  "theme_color":"#071629",
+  "icons":[{"src":"assets/bakery/front-1.png","sizes":"256x256","type":"image/png"}]
+}
