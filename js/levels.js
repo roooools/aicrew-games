@@ -1,6 +1,6 @@
 // Stage data for 1-1 .. 4-4. Layouts are original; only the kinds of elements follow the genre.
 // Tiles: # ground  B brick  ? power block  C coin block  U used block  S stone  X fortress wall
-//        K platform top (solid)  k platform trunk (decor)  o coin  P plasma (deadly)
+//        K platform top (solid)  k platform trunk (decor)  o coin  P plasma (deadly)  = collapsing deck  W warp pipe
 export const TILE = 96, ROWS = 12;
 
 export const THEMES = {
@@ -264,3 +264,94 @@ function stock(b,i) {
   }
 }
 LEVELS.forEach(stock);
+
+// Replace the mining route with a submerged city. Gaps alternate above and below reefs.
+function lagoon(){
+  const b=new Builder('2-2',181,'under',440);
+  b.title='水没都市';b.sea=true;b.mid=80;b.goal=161;b.world=2;
+  b.ground(0,180).fill(0,160,0,0,'X');
+  for(const [x,w,h,top] of [[22,4,5,0],[31,3,4,1],[40,5,4,0],[52,4,5,1],[64,5,5,0],
+    [72,3,4,1],[92,2,5,1],[102,5,4,0],[117,3,5,1],[128,3,5,0],[139,5,4,1],[151,3,5,0]]){
+    if(top)b.fill(x,x+w-1,1,h,'X');else b.pillar(x,h,'S',w);
+    b.coins(x,x+w-1,top?8:3);
+  }
+  b.row(6,7,'B?C').row(6,47,'?').row(6,83,'?').row(6,135,'?');
+  b.e('fin',13,7).e('jelly',18,4).e('whale',30,6).e('calf',32,7).e('calf',34,6)
+    .e('fin',44,2).e('jelly',57,6).e('fin',61,3).e('fin',73,7)
+    .e('jelly',90,5).e('whale',100,3).e('calf',102,2).e('calf',104,3)
+    .e('jelly',112,5).e('fin',120,7).e('fin',127,3).e('jelly',136,4)
+    .e('whale',142,7).e('calf',144,6).e('calf',146,7).e('fin',154,2);
+  b.pipes=[16,86].map((c,j)=>{b.fill(c,c+1,8,9,'W');return {c,r:8,base:10,entry:!j,x:(c+1)*TILE,y:8*TILE}});
+  b.rewards={};
+  for(const [c,kind,hidden] of [[10,'coins',true],[37,'life',false],[123,'life',true]]){
+    b.set(c,6,hidden?'B':'?');b.rewards['6:'+c]={kind,hidden,c,r:6,id:b.name+'@6:'+c};
+  }
+  return b;
+}
+LEVELS[5]=lagoon();
+export function heartRate(lives) {
+  if (lives <= 1) return 0.78;
+  if (lives === 2) return 0.30;
+  if (lives === 3) return 0.09;
+  return 0.012;
+}
+
+function bridge(b,c,n,r){
+  b.gap(c,c+n-1);
+  for(let i=0;i<n;i++){
+    b.set(c+i,r,'=');
+    b.bridges.push({c:c+i,r});
+  }
+}
+LEVELS.forEach((b,i)=>{
+  b.bridges=[];b.wind=0;
+  if(i<4)b.title=['はじまりの街','地底回廊','空中庭園','鋼鉄の砦'][i];
+  if(b.sea)return;
+  const add=(type,c,r=9)=>b.e(type,c,r);
+  const press=(...cols)=>cols.forEach(c=>add('press',c,2));
+  const air=(...cols)=>cols.forEach((c,n)=>add('owl',c,4+n%3));
+  // Shift action into the jumping lane, with a clear arc at floor level.
+  for(const bar of b.bars){
+    const reach=Math.ceil(((10-bar.r-.5)*TILE-72)/40)+1;
+    bar.len=Math.max(bar.len,Math.min(12,reach));
+  }
+  if(i===0){add('bug',31);add('spring',157);bridge(b,55,3,9)}
+  if(i===1){press(25,58,139);add('wheel',159);bridge(b,89,5,9)}
+  if(i===2){air(30,57,87,128,166);bridge(b,49,6,7)}
+  if(i===3){press(24,69,101);bridge(b,75,7,9)}
+  if(i<4)return;
+  // Each route gets a signature hazard in addition to its authored platforms.
+  const route=routes[i-4][2];
+  [...route].forEach((key,j)=>{
+    const x=24+j*24;
+    if(key==='L' && [6,8,11,13,15].includes(i)){
+      b.lifts=b.lifts.filter(l=>l.c!==x+5);
+      b.fill(x+4,x+17,7,11,'.');
+      bridge(b,x+4,14,9);
+    }
+    if(key==='D' && i>=8)bridge(b,x+14,3+b.world-2,9);
+    if(key==='B' && i>=9)press(x+10);
+    if(key==='A' && i>=6)air(x+17);
+  });
+  const ground=b.ents.filter(e=>e.r===9&&e.type!=='wasp');
+  ground.forEach((e,n)=>{
+    if(n%3===0)e.type=['wheel','bug','spring','titan'][i%4];
+    else if(n%3===1 && i>=8)e.type='bug';
+  });
+  switch(i){
+    case 4: bridge(b,28,2,9);add('wheel',92);add('spring',159);break;
+    case 6: air(38,77,112,151,182);b.wind=72;break;
+    case 7: press(18,71,141,192);break;
+    case 8: b.wind=155;air(16,61,102,165,204,233);break;
+    case 9: b.dark=true;press(17,89,116,188,231);break;
+    case 10: air(37,86,143,189,229);b.wind=-85;break;
+    case 11: press(19,67,118,190,221);b.dark=true;break;
+    case 12: air(40,76,125,181,236);press(117,164);break;
+    case 13: b.wind=202;air(17,60,94,138,176,212,249);break;
+    case 14:
+      // Keep the ridge guard patrolling above the checkpoint.
+      for(const e of b.ents)if(e.c===103 && e.type==='shell')e.type='bug';
+      press(18,45,69,117,164,190,213,236);b.dark=true;break;
+    case 15: press(19,69,118,164,214,235);air(60,136,197,248);break;
+  }
+});
