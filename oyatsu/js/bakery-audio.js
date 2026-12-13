@@ -18,7 +18,12 @@ function pick(group){
 }
 const materials=['melon','croissant','rice','donut','sara'];
 const samples=new Map(), voices=new Set();
-const files=[...reactions.flat(),...baking,...materials].map(name=>fetch('assets/bakery/'+(materials.includes(name)?'fx-':'ami-')+name+'.mp3').then(async response=>{
+const results=['result-clear','result-miss'];
+function audioPath(name){
+  if(results.includes(name))return name;
+  return (materials.includes(name)?'fx-':'ami-')+name;
+}
+const files=[...results,...reactions.flat(),...baking,...materials].map(name=>fetch('assets/bakery/'+audioPath(name)+'.mp3').then(async response=>{
   if(!response.ok)return null;
   return [name,await response.arrayBuffer()];
 }).catch(()=>null));
@@ -75,13 +80,19 @@ function sync(){
   if(!timer)timer=setInterval(schedule,55);
 }
 export function playMusic(on,restart=false){playing=on;if(restart){stopVoices();step=0;next=0;}sync();}
-export function finishMusic(){
-  playing=false;
+export function finishMusic(won){
   clearInterval(timer);timer=null;
-  // Let the last reaction and any scheduled baking line finish on the result screen.
+  stopVoices();
+  if(ctx&&audible&&playing){
+    const at=ctx.currentTime+.03;
+    const melody=won?[72,76,79,84]:[69,65,62];
+    melody.forEach((pitch,i)=>note(pitch,at+i*.105,.35,.105));
+    sample(won?'result-clear':'result-miss',at+.32,1,true);
+  }
+  playing=false;
 }
 export function toggleAudio(){audible=!audible;sync();return audible;}
-export function sound(event,chain=1,sara=false,bread=false,food=[]){
+export function sound(event,chain=1,sara=false,bread=false,food=[],ending=false){
   if(!ctx||!audible||!playing)return;
   const t=ctx.currentTime+.012;
   if(event==='land'){note(57,t,.14,.17,'sine',-9);note(81,t,.065,.025);return;}
@@ -97,8 +108,8 @@ export function sound(event,chain=1,sara=false,bread=false,food=[]){
   stopVoices();
   const fromOven=event==='oven';
   const call=pick(fromOven?baking:reactions[Math.min(chain,reactions.length)-1]);
-  const duration=sample(call,t+.045,1,true);
-  if(bread&&!fromOven)sample(pick(baking),t+.17+duration,.94,true);
+  const duration=ending?0:sample(call,t+.045,1,true);
+  if(bread&&!fromOven&&!ending)sample(pick(baking),t+.17+duration,.94,true);
   if(sara)note(88,t+.48,.32,.046);
   if(bread){const when=t+(sara?.52:.32);note(76,when,.55,.115);note(88,when,.16,.032);note(84,when+.16,.69,.10);}
 }

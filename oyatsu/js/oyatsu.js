@@ -1,5 +1,5 @@
 import {BUG,orders,crossOrigin,bugsHit} from './bakery-orders.js?v=twenty14';
-import { audible, toggleAudio, playMusic, finishMusic, sound } from './bakery-audio.js?v=ami1';
+import { audible, toggleAudio, playMusic, finishMusic, sound } from './bakery-audio.js?v=result14';
 import { COLS, ROWS, COLORS, makeBoard, getCells, fits, rotatePiece, landing, gravity, groupsToClear } from './oyatsu-rules.js?v=orders';
 
 const $=id=>document.getElementById(id);
@@ -65,34 +65,76 @@ let moves=orders[stage].limit,peak=0,queueIndex=0,outcome='',beams=[];
 const ingredientNames=["","メロン","クロワッサン","お米","ドーナツ","さら"];
 let delivered=[];
 let placed=0, bonusTaken=false;
+let noticeLeft=0;
+function goals(){
+  const order=orders[stage];
+  const bugs=board.flat().filter(c=>c===BUG).length;
+  const list=[{name:'こげむし',done:bugs===0,remaining:bugs+'匹',label:'あと'+bugs+'匹'}];
+  if(order.chain>1){
+    list.push({name:order.chain+'連鎖',done:peak>=order.chain,
+      remaining:'最大'+peak+'連鎖',label:order.chain+'連鎖をねらおう',short:order.chain+'連鎖'});
+  }
+  for(const [color,target] of order.recipeGoals||[]){
+    const count=delivered[color]||0;
+    const remaining='あと'+Math.max(0,target-count)+(color===5?'人':'個');
+    list.push({name:ingredientNames[color],done:count>=target,remaining,label:ingredientNames[color]+remaining,short:ingredientNames[color]+remaining.slice(2)});
+  }
+  return list;
+}
 function objective(){
-  const o=orders[stage],bugs=board.flat().filter(c=>c===BUG).length;
+  const o=orders[stage], [pest,...ordersLeft]=goals();
   $('stageLabel').textContent='第'+(stage+1)+'面 / '+orders.length;
   $('hint').textContent=o.hint;
   $('orderName').textContent=(stage+1)+'/'+orders.length+'　'+o.name;
   $('moves').textContent=moves+'手';
-  $('bugs').textContent=bugs+'匹';
-  $('chainGoal').textContent=o.chain>1?'最大 '+peak+' / '+o.chain+'連鎖':o.firstCatchBonus?(bonusTaken?'初手ボーナス ＋1手獲得':placed===0?'初手で虫を取ると ＋1手':'虫をすべて追い払おう'):'虫をすべて追い払おう';
-  const goals=o.recipeGoals||[];
-  if(goals.length)$('chainGoal').textContent=(o.chain>1?peak+'/'+o.chain+'連鎖　':'')+goals.map(([color,target])=>ingredientNames[color]+' '+Math.min(delivered[color]||0,target)+'/'+target).join('　');
-  return bugs===0&&peak>=o.chain&&goals.every(([color,target])=>delivered[color]>=target);
+  $('pest').classList.toggle('done',pest.done);
+  $('pest').querySelector('img').hidden=pest.done;
+  $('bugs').textContent=pest.done?'虫退治 完了':pest.remaining;
+  const pending=ordersLeft.filter(g=>!g.done);
+  if(pest.done&&!pending.length){
+    $('chainGoal').textContent='すべて達成！';
+    return true;
+  }
+  if(ordersLeft.length){
+    $('chainGoal').textContent=pending.length?'残り '+pending.map(g=>g.short).join('　'):'注文達成！　虫を全部消そう';
+  }else{
+    $('chainGoal').textContent=bonusTaken?'初手ボーナス ＋1手獲得':placed===0?'初手で虫を取ると ＋1手':'虫をすべて追い払おう';
+  }
+  return false;
 }
 function finish(result){
-  outcome=result;mode='over';active=null;finishMusic();
+  outcome=result;mode='over';active=null;
   const won=result==='clear',last=stage===orders.length-1;
+  finishMusic(won);
+  cancelInput();
+  $('notice').hidden=true;
+  nextColors=[];drawPreview();
+  $('cover').dataset.result=won?'clear':'miss';
+  $('resultStage').hidden=false;
+  $('resultStage').textContent='第'+(stage+1)+'面　'+orders[stage].name;
+  $('report').hidden=false;
+  $('report').replaceChildren();
+  for(const goal of goals()){
+    const row=document.createElement('div');
+    const name=document.createElement('span');
+    const state=document.createElement('b');
+    name.textContent=goal.name;
+    state.textContent=goal.done?'達成！':goal.remaining;
+    if(!goal.done)state.className='missing';
+    row.append(name,state);
+    $('report').append(row);
+  }
   if(won&&!reserve){
     try{
       if(last)localStorage.removeItem(progressKey);
       else localStorage.setItem(progressKey,JSON.stringify({stage:stage+1,score}));
     }catch{}
   }
-  $('coverTitle').textContent=won?(last?'完売！ 本日の営業終了':'第'+(stage+1)+'面クリア！'):(result==='limit'?'手数がなくなった！':'オーブンがいっぱい！');
-  $('coverText').textContent=won?'最大 '+peak+'連鎖　・　合計 '+score+'点':orders[stage].hint;
-  if(orders[stage].firstCatchBonus&&won){
-    $('coverText').textContent=placed+'手で達成　・　最大'+peak+'連鎖　・　この面 '+(score-stageScore)+'点';
-  }
+  $('coverTitle').textContent=won?(last?'全20面クリア！':'ステージクリア！'):'ざんねん、失敗！';
+  $('coverText').textContent=won?placed+'手で達成　最大'+peak+'連鎖　合計'+score+'点':
+    (result==='limit'?'手数がなくなったよ':'おやつが上まで積み上がったよ');
   $('retryOrder').hidden=!(won&&orders[stage].firstCatchBonus);
-  $('start').textContent=won?(last?'最初から遊ぶ':'第'+(stage+2)+'面へ'):'この売り場をやり直す';
+  $('start').textContent=won?(last?'最初から遊ぶ':'第'+(stage+2)+'面へ'):'第'+(stage+1)+'面をもう一度';
   $('cover').hidden=false;updateControls();
 }
 function updateBakery(){
@@ -121,14 +163,19 @@ function burst(cells,multiplier,event="pop"){
   const food=new Set();let points=0,special=false;
   for(const {x,y} of cells){const color=board[y][x];if(!color)continue;
     const tier=Math.min(4,multiplier);
-    pops.push({x,y,color,tier,age:0,life:color===5?990:1050});
+    pops.push({x,y,color,tier,age:0,life:color===BUG?530:color===5?990:1050});
     if(color===BUG){board[y][x]=0;continue;}
     if(event==='pop')delivered[color]++;
     if(color!==5)food.add(color);
     special ||= color===5;points+=(color===5?100:10)*multiplier;board[y][x]=0;
   }
+  const progress=goals();
+  const lastBug=event==='pop'&&cells.length>matched.length&&progress[0].done;
+  if(lastBug){
+    noticeLeft=1800;
+  }
   const finished=Math.floor((score+points)/bakeGoal)-Math.floor(score/bakeGoal);
-  sound(event,multiplier,special,finished>0,[...food]);
+  sound(event,multiplier,special,finished>0&&!lastBug,[...food],event==='pop'&&(moves===0||progress.every(g=>g.done)));
   updateScore(points);
   banner=(multiplier>1?multiplier+'連鎖！ ':'')+(special?'さらちゃん！ ':'')+'+'+points;
   bannerLeft=850;
@@ -153,7 +200,10 @@ function updateScore(points){
 }
 function show(text){$('message').textContent=text;}
 function updateControls(){
-  if(mode!=='ready'&&mode!=='burst')objective();
+  if(mode!=='ready'){
+    const complete=objective();
+    document.querySelector('.next').hidden=complete||moves<=1||mode==='over';
+  }
   $('heat').style.setProperty('--fill',Math.min(100,100*charge/HEAT_MAX)+'%');
   $('furnace').disabled=paused||mode!=='fall'||charge<HEAT_MAX||!board[ROWS-1].some(color=>color>0&&color!==BUG);
   $('pause').disabled=mode==='ready'||mode==='over';
@@ -177,6 +227,11 @@ function recipe(){
   return fixed||[takeColor(),turns%3===1?5:takeColor()];
 }
 function start(){
+  delete $('cover').dataset.result;
+  $('report').hidden=true;
+  $('resultStage').hidden=true;
+  $('notice').hidden=true;
+  noticeLeft=0;
   $('fromStart').hidden=true;
   playMusic(true,true);
   if(outcome==='clear'){
@@ -211,6 +266,8 @@ function adjustLock(){
   if(grounded>0&&adjustments<8){grounded=0;adjustments++;}
 }
 function lock(){
+  $('notice').hidden=true;
+  noticeLeft=0;
   cancelInput();
   placed++;moves--;objective();
   sound("land");
@@ -223,7 +280,14 @@ function resolve(){
   if(!flashing.length){
     if(objective())finish('clear');
     else if(moves<=0)finish('limit');
-    else spawn();
+    else {
+      if(noticeLeft>0&&$('notice').hidden){
+        const pending=goals().filter(goal=>!goal.done);
+        $('notice').textContent='虫退治 完了！\n'+pending.map(g=>g.label).join('　');
+        $('notice').hidden=false;
+      }
+      spawn();
+    }
     return;
   }
   chain++;mode='flash';wait=260;updateControls();
@@ -268,6 +332,10 @@ function command(action){
 function fallInterval(){return Math.max(420,1020-Math.floor(cleared/24)*55);}
 function advance(dt){
   if(paused||mode==='ready'||mode==='over')return;
+  if(!$('notice').hidden){
+    noticeLeft-=dt;
+    if(noticeLeft<=0)$('notice').hidden=true;
+  }
   for(const beam of beams)beam.age+=dt;beams=beams.filter(b=>b.age<860);
   for(const p of pops)p.age+=dt; pops=pops.filter(p=>p.age<p.life);
   for(const d of drops)d.age+=dt; drops=drops.filter(d=>d.age<200);
@@ -312,13 +380,11 @@ function tile(context,x,y,color,size,{ghost=false,flash=0}={}){
 }
 function drawPreview(){
   previewCtx.clearRect(0,0,112,56);
-  if(moves<=1){
-    preview.setAttribute('aria-label','最後の一手');
-    previewCtx.fillStyle='#ffda8b';
-    previewCtx.font='22px Bakery';
-    previewCtx.fillText('―',45,36);
+  if(!nextColors.length){
+    preview.removeAttribute('aria-label');
     return;
   }
+  if(moves<=1)return;
   preview.setAttribute('aria-label','次のペア　'+nextColors.map(color=>ingredientNames[color]).join('、'));
   nextColors.forEach((color,i)=>tile(previewCtx,i*56,0,color,56));
 }
@@ -348,7 +414,7 @@ function drawPop(p){
     ctx.restore();return;
   }
   if(p.color===BUG){
-    const delay=.31;
+    const delay=.10;
     if(t<delay){ctx.drawImage(pictures[5],x-TILE/2,y-TILE/2,TILE,TILE);ctx.restore();return;}
     const u=(t-delay)/(1-delay);
     ctx.translate(x+(x<COLS*TILE/2?1:-1)*TILE*.9*u,y-TILE*1.6*u);ctx.rotate(Math.sin(u*24)*.22);ctx.globalAlpha=1-u;

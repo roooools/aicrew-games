@@ -54,3 +54,6 @@ THE SOFTWARE.
 利用規約 https://amitaro.net/voice/voice_rule/
 ゲーム用セリフ https://amitaro.net/voice/game_01/
 対象 assets/bakery/ami-*.mp3
+
+結果ボイス　VOICEVOX:ずんだもん（あまあま・なみだめ）
+https://voicevox.hiroshiba.jp/

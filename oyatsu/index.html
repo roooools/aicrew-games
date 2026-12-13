@@ -114,16 +114,37 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
   #cast{display:none}
  .stats{font-size:9px}header{width:52cqw;align-self:center}.layer{overflow:auto}
 }
+.voiceCredit{font-size:10px;color:#e0caaa}
+#pest.done{color:#a5ffd6}
+#notice{position:absolute;top:36%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;border-radius:15px;padding:9px 14px;background:#06152df0;border:1px solid #f1c979;text-align:center;color:#fff7e8;pointer-events:none;font-size:clamp(12px,3.4cqw,18px);white-space:pre-line;box-shadow:0 6px 24px #06132d66}
+#notice::first-line{font-size:1.22em;color:#a5ffd6}
+#cover[data-result]{justify-content:safe center;gap:6px;overflow:auto;--accent:#a2ffdb}
+#cover[data-result="miss"]{--accent:#ffb6aa}
+#cover[data-result]::after{background:radial-gradient(ellipse at center,#06152baf,#08172ce8)}
+#cover[data-result="miss"]::after{background:linear-gradient(#341d35a8,#170f23f5)}
+#cover[data-result] :is(#coverLogo,.guide){display:none}
+#cover[data-result="miss"] #cast{display:none}
+#cover[data-result] #cast{width:min(69%,32cqh);margin-bottom:2cqh}
+#resultStage{color:#ffdc96;font-size:clamp(14px,4cqw,20px)}
+#cover[data-result] #coverTitle{margin:0;font-size:clamp(27px,8.6cqw,46px);line-height:1.3;color:var(--accent);text-shadow:0 3px 2px #071126,0 0 20px #f9cf6740}
+#cover[data-result] #coverText{font-size:clamp(14px,3.9cqw,19px);margin:0}
+#report{display:grid;width:min(94%,360px);border:1px solid #cfad7299;border-radius:16px;background:#06142cd9;padding:8px 15px;margin:1.6cqh 0 2cqh;font-size:clamp(13px,3.5cqw,17px)}
+#report div{display:flex;justify-content:space-between;gap:8px;padding:6px 0}
+#report div+div{border-top:1px solid #d9dcfe26}
+#report b{color:#a2ffdb}
+#report .missing{color:#ffbea5}
+#cover[data-result] .credit{margin-top:1cqh}
+@media(max-height:520px){#cover[data-result] #cast{display:none}#report{margin:0;padding:4px 12px}#report div{padding:2px 0}}
 </style>
 </head>
 <body data-mode="ready">
 <main>
 <section id="game">
 <header>
-<div class="stats"><span id="stageLabel" class="gold"></span><span id="chainGoal"></span><span><img src="assets/bakery/kogemushi.png" alt="こげむし"><b id="bugs"></b></span></div>
+<div class="stats"><span id="stageLabel" class="gold"></span><span id="chainGoal"></span><span id="pest"><img src="assets/bakery/kogemushi.png" alt="こげむし"><b id="bugs"></b></span></div>
 <div class="next"><label for="preview">次</label><canvas id="preview" width="112" height="56" aria-label="次のペア"></canvas></div>
 </header>
-<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、中央で時計回りに回転、下で落とす"></canvas></div>
+<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、中央で時計回りに回転、下で落とす"></canvas><div id="notice" role="status" hidden></div></div>
 <footer>
 <div class="summary">
   <div class="tally">
@@ -145,17 +166,20 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <section id="cover" class="layer">
 <img id="coverLogo" src="assets/bakery/title.png" alt="さらちゃんのおやつオーブン">
 <div id="cast"><img src="assets/bakery/front-1.png" alt=""><img src="assets/bakery/front-2.png" alt=""><img src="assets/bakery/front-5.png" alt=""><img src="assets/bakery/donut-cycles.png" alt=""><img src="assets/bakery/front-3.png" alt=""></div>
-<h2 id="coverTitle">同じ顔を5つつなげよう</h2>
-<p id="coverText">全20面。右下のボタンで操作しよう。<br>となりの虫を消して、注文をそろえてね。</p>
+<div id="resultStage" hidden></div>
+<h2 id="coverTitle" aria-live="polite">同じ顔を5つつなげよう</h2>
+<p id="coverText">全20面。右下のボタンで操作しよう。<br>虫を全部消して、上の注文をすべて達成しよう。</p>
+<div id="report" hidden></div>
 <div class="guide"><span><b>← →</b>移動</span><span><b><i class="clockwise" aria-hidden="true"></i></b>時計回り</span><span><b>↓</b>落とす</span></div>
 <button class="primary" id="start" disabled>スタート</button>
 <button id="fromStart" hidden>最初から遊ぶ</button>
 <button id="retryOrder" hidden>別の手でこの面を遊ぶ</button>
 <a class="credit" href="https://amitaro.net/voice/voice_rule/" target="_blank" rel="noopener">声素材：あみたろの声素材工房</a>
+<small class="voiceCredit">VOICEVOX:ずんだもん</small>
 </section>
 <section class="layer" id="menu" hidden>
 <h2 id="orderName"></h2><p id="hint"></p>
-<p>同じ顔を上下左右に5つつなげよう。<br>さらちゃんは、となりのおやつと一緒に消せるよ。<br>2連鎖から十字の光で遠くの虫も消せるよ。<br>15個消したらパンを押して一番下の段を焼こう。</p>
+<p>虫を全部消して、注文と連鎖の目標も達成しよう。<br>同じ顔を上下左右に5つつなげると、となりの虫も消えるよ。<br>さらちゃんは、となりのおやつと一緒に消せるよ。<br>2連鎖から十字の光で遠くの虫も消せるよ。<br>15個消したらパンを押して一番下の段を焼こう。</p>
 <div class="guide"><span><b>← →</b>移動</span><span><b><i class="clockwise" aria-hidden="true"></i></b>時計回り</span><span><b>↓</b>落とす</span></div>
 <div>最高記録　<b id="best"></b>点</div>
 <div class="options"><button id="audio"></button><button id="full" hidden>全画面</button></div>
@@ -163,5 +187,5 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 </section>
 <div id="message" role="status"></div>
 </main>
-<script type="module" src="js/oyatsu.js?v=twenty14"></script>
+<script type="module" src="js/oyatsu.js?v=result14"></script>
 </body></html>
