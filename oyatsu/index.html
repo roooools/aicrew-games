@@ -14,45 +14,52 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 :root{font-family:Bakery,sans-serif;color:#fff5db;background:#071629;--gold:#ffda8b;--edge:#e4b462;--night:#081733;--shop:url("assets/bakery/moon-shop.webp")}
-body{margin:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:linear-gradient(#06112c44,#06112ca1),var(--shop) center/cover;display:grid;place-items:center}
+body{isolation:isolate;margin:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:#06122a;display:grid;place-items:center}
+body:before,#cover:before{content:"";position:absolute;inset:-12px;background:var(--shop) center/cover;filter:blur(4px);z-index:-1}
+body:before{position:fixed;opacity:.64;filter:blur(7px)}
+#cover{overflow:hidden;isolation:isolate}
+#cover:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 26%,#060f2430 50%,#060e24ed 84%)}
 button,a{touch-action:manipulation;color:inherit}
 button{font:inherit;cursor:pointer;border:0;background:none;padding:0;display:grid;place-items:center;min-height:42px}
 button:active:enabled,.pressed{transform:translateY(2px);filter:brightness(1.3)}
 img{pointer-events:none;object-fit:contain}
 main{width:100%;height:100%;position:relative;max-width:760px;display:flex;align-items:center;justify-content:center;flex-direction:column;isolation:isolate;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);container-type:size}
-#game{--head:clamp(64px,10cqh,94px);--foot:clamp(78px,11cqh,104px);width:min(100cqw,calc((100cqh - var(--head) - var(--foot) - 6px)*8/13 + 6px));display:flex;flex-direction:column;justify-content:center}
+#game{--head:clamp(48px,6.8cqh,66px);--foot:clamp(154px,21cqh,198px);width:min(100cqw,calc((100cqh - var(--head) - var(--foot) - 6px)*8/13 + 6px));display:flex;flex-direction:column;justify-content:center}
 header,footer{display:flex;align-items:center;justify-content:space-between}
-header{height:calc(var(--head) - 24px);padding:0 6px 0 12px;gap:10px}
+header{height:var(--head);padding:0 8px;gap:6px}
 #game:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#041027f2,transparent 35%,transparent 60%,#041027f5)}
-#score{font-size:clamp(20px,3.6cqh,32px);font-variant-numeric:tabular-nums;line-height:1;color:#fff1c6;text-shadow:0 2px 3px #351629}
+#score{font-size:clamp(16px,2.45cqh,23px);font-variant-numeric:tabular-nums;line-height:1;color:#fff1c6;text-shadow:0 2px 3px #351629}
 label,.gold{color:var(--gold);font-size:12px}
-.next{margin-left:auto;display:flex;gap:4px;align-items:center}
+.next{display:flex;gap:4px;align-items:center}
 #preview{width:clamp(60px,9cqh,84px);height:auto}
 #pause,.round{width:42px;height:42px;border-radius:50%;background:linear-gradient(#31577c,#122749);border:1px solid var(--edge);box-shadow:inset 0 2px 3px #fff3,0 2px 6px #0006}
 #pause:before{content:"";width:5px;height:15px;border-inline:5px solid #ffe3a4;border-radius:2px}
-.stats{height:24px;display:flex;align-items:center;justify-content:space-between;font-size:clamp(10px,3.05cqw,14px);padding:0 8px;gap:3px;white-space:nowrap;text-shadow:0 1px 3px black}
+.stats{flex:1;display:flex;align-items:center;justify-content:space-between;font-size:clamp(10px,3.05cqw,14px);padding:0;gap:3px;white-space:nowrap;text-shadow:0 1px 3px black}
 .stats img{width:21px;height:21px;vertical-align:middle}
 #moves{color:var(--gold)}
 #board{display:block;width:100%;height:auto;aspect-ratio:8/13;outline:0;touch-action:none}
 .field{position:relative;padding:3px;border-radius:17px;background:linear-gradient(130deg,#ffeba3,#a66a29 20%,#ffdd88 42%,#74401e 69%,#ffca72);box-shadow:0 2px 12px #0008}
 .field canvas{border-radius:14px}
 .field:after{content:"";position:absolute;inset:3px;border-radius:14px;box-shadow:inset 0 0 0 1px #fff3cf70,inset 0 3px 15px #0007;pointer-events:none}
-footer{height:var(--foot);padding:0 5px;gap:5px}
-#furnace{width:18%;position:relative;font-size:11px;line-height:1.1;gap:2px}
-#loaf{width:100%;height:clamp(29px,5cqh,48px)}
-#heat{width:86%;height:4px;border-radius:5px;background:linear-gradient(90deg,#ffc264 var(--fill,0%),#486383 var(--fill,0%))}
-#furnace:enabled{filter:drop-shadow(0 0 5px #ffb335);color:#fff3a0}
-.pad{display:grid;grid-template-columns:1fr 1.12fr 1fr;grid-template-rows:1fr 1fr;gap:3px;height:94%;width:62%;touch-action:none}
-.pad button{border:1px solid #e0b77499;background:linear-gradient(#28496cee,#0d2547ee);border-radius:18px;min-height:0;touch-action:none;box-shadow:inset 0 2px 2px #fff2,0 3px 4px #0005;position:relative}
-.pad button:before{content:"";width:11px;height:11px;border:solid #ffdf99;border-width:3px 3px 0 0;transform:rotate(var(--dir));border-radius:2px}
-[data-action=left]{grid-area:1/1/3/2;--dir:-135deg}
-[data-action=right]{grid-area:1/3/3/4;--dir:45deg}
+footer{height:var(--foot);width:min(100cqw,540px);align-self:center;padding:6px clamp(12px,5cqw,32px) 8px;gap:6px}
+.summary{flex:1;display:grid;justify-items:center;gap:5px}
+#movesBox{font-size:12px}
+#moves{margin-left:6px;font-size:18px}
+.pad{height:100%;aspect-ratio:1.13;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4px;touch-action:none;position:relative}
+.pad:before{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,#c99950 3%,#233b52 4%,#0a1a34 30%,#1d3958 67%,#d4a56585 70%,transparent 71%);box-shadow:0 3px 9px #0006;pointer-events:none}
+.pad [data-action]{border:1px solid #c89e64;background:linear-gradient(#395f82,#112b4c 80%);border-radius:15px;min-height:0;touch-action:none;box-shadow:inset 0 2px 2px #fff3,0 3px 4px #0006;position:relative}
+.pad [data-action]:before{content:"";width:12px;height:12px;border:solid #ffe2a0;border-width:4px 4px 0 0;transform:rotate(var(--dir));border-radius:2px}
+[data-action=left]{grid-area:2/1;--dir:-135deg}
+[data-action=right]{grid-area:2/3;--dir:45deg}
 [data-action=rotate]{grid-area:1/2;--dir:-45deg}
-[data-action=soft]{grid-area:2/2;--dir:135deg}
-[data-action=soft].pressed,#board.holding{box-shadow:inset 0 -8px 16px #ffc76e90}
-#movesBox{text-align:center;width:18%;font-size:11px}
-#moves{display:block;font-size:clamp(15px,4.5cqw,22px)}
-.layer{position:absolute;inset:0;z-index:2;text-align:center;display:flex;align-items:center;flex-direction:column;padding:calc(var(--top) + 3cqh) 12px calc(var(--bottom) + 2cqh);background:linear-gradient(transparent 29%,#060f2430 54%,#060e24ed 84%),var(--shop) center/cover}
+[data-action=drop]{grid-area:3/2;--dir:135deg}
+#pause{grid-area:1/3;justify-self:end;align-self:start;transform:translateY(-3px);background:#071a36a6;border-color:#ffdf9d66}
+#furnace{grid-area:1/1;justify-self:start;width:44px;min-height:0;position:relative;font-size:10px;line-height:1;gap:1px;align-self:start}
+#loaf{width:40px;height:clamp(26px,4cqh,34px)}
+#heat{width:80%;height:3px;border-radius:5px;background:linear-gradient(90deg,#ffc264 var(--fill,0%),#486383 var(--fill,0%))}
+#furnace:enabled{filter:drop-shadow(0 0 5px #ffb335);color:#fff3a0}
+@media(max-width:365px){header label{display:none}.stats{font-size:10px}header{width:95cqw;align-self:center}}
+.layer{position:absolute;inset:0;z-index:2;text-align:center;display:flex;align-items:center;flex-direction:column;padding:calc(var(--top) + 3cqh) 12px calc(var(--bottom) + 2cqh);background:#071629}
 #coverLogo{width:96%;height:22cqh;filter:drop-shadow(0 7px 5px #05082199);margin-top:4cqh}
 #cast{display:flex;align-items:center;justify-content:center;width:min(94%,47cqh);filter:drop-shadow(0 8px 7px #090b22)}
 #cast img{width:20%}
@@ -68,37 +75,48 @@ p{font-size:clamp(12px,1.75cqh,16px);line-height:1.65;max-width:28em;margin:6px 
 .credit{font-size:11px;color:#e0caaa;margin-top:2cqh}
 #menu{background:#04122deb;justify-content:center;gap:1.2cqh;overflow:auto}
 #menu h2{margin:0;color:var(--gold)}
-#menu .options{display:flex;gap:24px;margin:1cqh 0}
+#menu .options{display:flex;flex-direction:column;align-items:flex-end;align-self:flex-end;gap:8px;margin:0 6% 1cqh}
 #menu .options button{padding:0 13px;border:1px solid #dcb070;border-radius:22px}
 #message{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 @media(max-height:600px){.guide{margin:5px 0}.guide b{display:inline}#coverLogo{margin:0}.credit{margin-top:9px}#menu{justify-content:safe center}}
-@media(orientation:landscape) and (max-height:560px){#game{--head:54px;--foot:56px}.stats{font-size:9px}header label,#stageLabel,#movesBox span{display:none}header{gap:4px;padding:0}#pause{width:32px;height:30px;min-height:30px}#cast{display:none}.layer{overflow:auto}}
+@media(orientation:landscape) and (max-height:560px){
+ #game{--head:42px;--foot:0px;margin-right:40cqw}
+ footer{position:absolute;right:1%;bottom:3%;width:42cqw;flex-direction:column;height:auto}
+ .pad{width:min(38cqw,60cqh)}
+ header label,#stageLabel,#cast{display:none}
+ .stats{font-size:10px}.layer{overflow:auto}
+}
 </style>
 </head>
 <body data-mode="ready">
 <main>
 <section id="game">
-<header><label for="score">得点</label><b id="score">0</b>
-<div class="next"><label for="preview">つぎ</label><canvas id="preview" width="112" height="56"></canvas></div>
-<button id="pause" disabled aria-label="一時停止"></button></header>
+<header>
 <div class="stats"><span id="stageLabel" class="gold"></span><span id="chainGoal"></span><span><img src="assets/bakery/kogemushi.png" alt="こげむし"><b id="bugs"></b></span></div>
-<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、上で回転、下に引いて長押しで落とす"></canvas></div>
+</header>
+<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、上で回転、下で落とす"></canvas></div>
 <footer>
-<button id="furnace" disabled aria-label="15個消すと下の段を焼けます"><img id="loaf" src="assets/bakery/bread-0-0.png" alt=""><span id="heat"></span><span id="rackLabel"></span></button>
-<div class="pad">
-<button data-action="left" aria-label="左"></button><button data-action="rotate" aria-label="上で回転"></button>
-<button data-action="soft" aria-label="下へ、長押しで落とす"></button><button data-action="right" aria-label="右"></button>
+<div class="summary">
+<div class="next"><label for="preview">つぎ</label><canvas id="preview" width="112" height="56"></canvas></div>
+<div><label for="score">得点　</label><b id="score">0</b></div>
+<div id="movesBox">残り<b id="moves"></b></div>
 </div>
-<div id="movesBox"><span>残り</span><b id="moves"></b></div>
+<div class="pad" role="group" aria-label="右手の操作キー">
+<button id="furnace" disabled aria-label="15個消すと下の段を焼けます"><img id="loaf" src="assets/bakery/bread-0-0.png" alt=""><span id="heat"></span><span id="rackLabel"></span></button>
+<button id="pause" disabled aria-label="一時停止"></button>
+<button data-action="rotate" aria-label="上で時計回りに90度回転"></button>
+<button data-action="left" aria-label="左"></button><button data-action="right" aria-label="右"></button>
+<button data-action="drop" aria-label="下で一気に落とす"></button>
+</div>
 </footer>
 </section>
 <section id="cover" class="layer">
 <img id="coverLogo" src="assets/bakery/title.png" alt="さらちゃんのおやつオーブン">
 <div id="cast"><img src="assets/bakery/front-1.png" alt=""><img src="assets/bakery/front-2.png" alt=""><img src="assets/bakery/front-5.png" alt=""><img src="assets/bakery/donut-cycles.png" alt=""><img src="assets/bakery/front-3.png" alt=""></div>
 <h2 id="coverTitle">同じ顔を5つつなげよう</h2>
-<p id="coverText">盤面をなぞるか、下のキーで操作しよう。<br>となりの虫を消して、注文をそろえてね。</p>
-<div class="guide"><span><b>← →</b>移動</span><span><b>↑</b>回転</span><span><b>↓ 長押し</b>落とす</span></div>
+<p id="coverText">右下の十字キーで操作しよう。<br>となりの虫を消して、注文をそろえてね。</p>
+<div class="guide"><span><b>← →</b>移動</span><span><b>↑</b>時計回り</span><span><b>↓</b>落とす</span></div>
 <button class="primary" id="start" disabled>スタート</button>
 <button id="retryOrder" hidden>別の手でこの面を遊ぶ</button>
 <a class="credit" href="https://amitaro.net/voice/voice_rule/" target="_blank" rel="noopener">声素材：あみたろの声素材工房</a>
@@ -106,12 +124,12 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <section class="layer" id="menu" hidden>
 <h2 id="orderName"></h2><p id="hint"></p>
 <p>同じ顔を上下左右に5つつなげよう。<br>2連鎖から十字の光で遠くの虫も消せるよ。<br>15個消したらパンを押して一番下の段を焼こう。</p>
-<div class="guide"><span><b>← →</b>移動</span><span><b>↑</b>回転</span><span><b>↓ 長押し</b>落とす</span></div>
+<div class="guide"><span><b>← →</b>移動</span><span><b>↑</b>時計回り</span><span><b>↓</b>落とす</span></div>
 <div>最高記録　<b id="best"></b>点</div>
 <div class="options"><button id="audio"></button><button id="full" hidden>全画面</button></div>
 <button class="primary" id="resume">つづける</button>
 </section>
 <div id="message" role="status"></div>
 </main>
-<script type="module" src="js/oyatsu.js?v=mobile14b"></script>
+<script type="module" src="js/oyatsu.js?v=right14"></script>
 </body></html>

@@ -27,7 +27,19 @@ const starSheet=await image("sara-stars.png");
 const [glass,flareImage]=await Promise.all([image('moon-glass.webp'),image('sugar-flare.webp')]);
 const plate=document.createElement('canvas');
 plate.width=COLS*TILE*2;plate.height=ROWS*TILE*2;
-const pc=plate.getContext('2d');pc.drawImage(glass,0,0,plate.width,plate.height);
+const pc=plate.getContext('2d');
+// Soften the static backdrop once. Keep the sprites and light effects sharp.
+pc.save();
+if('filter' in pc){
+  pc.filter='blur(7px)';
+  pc.drawImage(glass,-20,-20,plate.width+40,plate.height+40);
+}else{
+  const small=document.createElement('canvas');
+  small.width=64;small.height=104;
+  small.getContext('2d').drawImage(glass,0,0,64,104);
+  pc.drawImage(small,0,0,plate.width,plate.height);
+}
+pc.restore();
 const depth=pc.createLinearGradient(0,0,plate.width,plate.height);
 depth.addColorStop(0,'#09172c29');depth.addColorStop(.65,'#101d3620');depth.addColorStop(1,'#18112d33');
 pc.fillStyle=depth;pc.fillRect(0,0,plate.width,plate.height);
@@ -434,73 +446,38 @@ let contact=null;
 function cancelInput(){
   if(!contact)return;
   clearTimeout(contact.timer);
-  contact.el.classList.remove('pressed','holding');
+  contact.el.classList.remove('pressed');
   contact=null;
 }
-function press(action){
-  const finger=contact;
+function beginInput(event){
+  if(contact||mode!=='fall'||paused||event.button!==0)return;
+  const el=event.currentTarget;
+  const action=el.dataset.action;
+  event.preventDefault();
+  el.setPointerCapture(event.pointerId);
+  const finger={el,id:event.pointerId};
+  contact=finger;
+  el.classList.add('pressed');
   command(action);
-  if(action==='soft'){
-    finger.el.classList.add('holding');
-    finger.timer=setTimeout(()=>{
-      if(contact===finger)command('drop');
-    },265);
-  }else if(action==='left'||action==='right'){
+  if(action==='left'||action==='right'){
     function repeat(){
       if(contact!==finger)return;
       command(action);
       finger.timer=setTimeout(repeat,105);
     }
-    finger.timer=setTimeout(repeat,240);
+    finger.timer=setTimeout(repeat,250);
   }
 }
-function beginInput(event){
-  if(contact||mode!=='fall'||paused||event.button!==0)return;
-  const el=event.currentTarget;
-  event.preventDefault();
-  el.setPointerCapture(event.pointerId);
-  contact={el,id:event.pointerId,x:event.clientX,y:event.clientY};
-  if(el!==boardCanvas){
-    el.classList.add('pressed');
-    press(el.dataset.action);
-  }
-}
-for(const el of [boardCanvas,...document.querySelectorAll('[data-action]')]){
+for(const el of document.querySelectorAll('[data-action]')){
   el.addEventListener('pointerdown',beginInput);
   for(const type of ['pointerup','pointercancel','lostpointercapture']){
     el.addEventListener(type,event=>{if(event.pointerId===contact?.id)cancelInput();});
   }
   el.addEventListener('contextmenu',event=>event.preventDefault());
-  if(el!==boardCanvas)el.addEventListener('click',event=>{
+  el.addEventListener('click',event=>{
     if(event.detail===0)command(el.dataset.action);
   });
 }
-boardCanvas.addEventListener('pointermove',event=>{
-  const f=contact;
-  if(!f||event.pointerId!==f.id||f.rotated)return;
-  const dx=event.clientX-f.x,dy=event.clientY-f.y;
-  const step=boardCanvas.clientWidth/COLS*.72;
-  if(f.down){
-    if(dy<12||Math.abs(dx)>step)cancelInput();
-    return;
-  }
-  if(Math.abs(dy)>24&&Math.abs(dy)>Math.abs(dx)*1.25){
-    if(dy<0){
-      f.rotated=true;
-      command('rotate');
-    }else{
-      f.down=true;
-      press('soft');
-    }
-    return;
-  }
-  const count=Math.trunc(dx/step);
-  if(count){
-    for(let i=0;i<Math.abs(count);i++)command(count>0?'right':'left');
-    f.x+=count*step;
-    f.y=event.clientY;
-  }
-});
 window.addEventListener('blur',cancelInput);
 $('resume').addEventListener('click',()=>command('pause'));
 const root=document.documentElement;
