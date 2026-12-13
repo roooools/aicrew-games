@@ -129,6 +129,8 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
   #cast{display:none}
  .stats{font-size:9px}header{width:52cqw;align-self:center}.layer{overflow:auto}
 }
+#version{margin-top:4px;color:#ffdd99;font-size:11px;letter-spacing:.07em}
+#cover[data-result] #version{display:none}
 .voiceCredit{font-size:10px;color:#e0caaa}
 
 #notice{position:absolute;top:36%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;border-radius:15px;padding:9px 14px;background:#06152df0;border:1px solid #f1c979;text-align:center;color:#fff7e8;pointer-events:none;font-size:clamp(12px,3.4cqw,18px);white-space:pre-line;box-shadow:0 6px 24px #06132d66}
@@ -207,6 +209,7 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <button id="retryOrder" hidden>別の手でこの面を遊ぶ</button>
 <a class="credit" href="https://amitaro.net/voice/voice_rule/" target="_blank" rel="noopener">声素材：あみたろの声素材工房</a>
 <small class="voiceCredit">VOICEVOX:ずんだもん　VOICEVOX:雨晴はう</small>
+<small id="version">Ver. 1.0.0</small>
 </section>
 <section class="layer" id="menu" hidden>
 <h2 id="orderName"></h2><section class="ticket" id="pauseGoals"></section><p id="hint"></p>
