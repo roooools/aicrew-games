@@ -24,7 +24,7 @@ button{font:inherit;cursor:pointer;border:0;background:none;padding:0;display:gr
 button:active:enabled,.pressed{transform:translateY(2px);filter:brightness(1.3)}
 img{pointer-events:none;object-fit:contain}
 main{width:100%;height:100%;position:relative;max-width:760px;display:flex;align-items:center;justify-content:center;flex-direction:column;isolation:isolate;--top:env(safe-area-inset-top,0px);--bottom:env(safe-area-inset-bottom,0px);padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left);container-type:size}
-#game{--head:clamp(48px,6.8cqh,66px);--foot:clamp(154px,21cqh,198px);width:min(100cqw,calc((100cqh - var(--head) - var(--foot) - 6px)*8/13 + 6px));display:flex;flex-direction:column;justify-content:center}
+#game{--head:clamp(44px,6.2cqh,60px);--foot:clamp(116px,16cqh,154px);width:min(100cqw,calc((100cqh - var(--head) - var(--foot) - 4px)*8/13 + 4px));display:flex;flex-direction:column;justify-content:center}
 header,footer{display:flex;align-items:center;justify-content:space-between}
 header{width:min(100cqw,max(100%,360px));align-self:center;height:var(--head);padding:0 8px;gap:6px}
 #game:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#041027f2,transparent 35%,transparent 60%,#041027f5)}
@@ -32,37 +32,59 @@ header{width:min(100cqw,max(100%,360px));align-self:center;height:var(--head);pa
 label,.gold{color:var(--gold);font-size:12px}
 .next{display:flex;gap:3px;align-items:center;flex:none;margin-left:auto;padding-left:6px;border-left:1px solid #edc27157}
 #preview{width:clamp(46px,7cqh,64px);height:auto}
-#pause,.round{width:42px;height:42px;border-radius:50%;background:linear-gradient(#31577c,#122749);border:1px solid var(--edge);box-shadow:inset 0 2px 3px #fff3,0 2px 6px #0006}
-#pause:before{content:"";width:5px;height:15px;border-inline:5px solid #ffe3a4;border-radius:2px}
 .stats{flex:1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;font-size:clamp(10px,3cqw,14px);line-height:1.35;text-shadow:0 1px 3px black}
 .stats img{width:19px;height:19px;vertical-align:middle;margin-right:2px}
 #stageLabel{font-size:inherit}
 #chainGoal{grid-area:2/1/3/3;white-space:nowrap;font-size:min(3cqw,12px)}
 #board{display:block;width:100%;height:auto;aspect-ratio:8/13;outline:0;touch-action:none}
-.field{position:relative;padding:3px;border-radius:17px;background:linear-gradient(130deg,#ffeba3,#a66a29 20%,#ffdd88 42%,#74401e 69%,#ffca72);box-shadow:0 2px 12px #0008}
+.field{position:relative;padding:2px;border-radius:17px;background:linear-gradient(130deg,#ffeba3,#a66a29 20%,#ffdd88 42%,#74401e 69%,#ffca72);box-shadow:0 2px 12px #0008}
 .field canvas{border-radius:14px}
-.field:after{content:"";position:absolute;inset:3px;border-radius:14px;box-shadow:inset 0 0 0 1px #fff3cf70,inset 0 3px 15px #0007;pointer-events:none}
-footer{height:var(--foot);width:min(100cqw,540px);align-self:center;padding:6px clamp(12px,5cqw,32px) 8px;gap:6px}
-.summary{flex:1;display:grid;justify-items:center;gap:5px}
-#movesBox{font-size:12px}
-#moves{margin-left:6px;font-size:18px}
-.pad{height:100%;aspect-ratio:1.13;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4px;touch-action:none;position:relative}
-.pad:before{content:"";position:absolute;inset:16%;border-radius:50%;background:radial-gradient(circle,#c99950 3%,#233b52 4%,#0a1a34 30%,#1d3958 67%,#d4a56585 70%,transparent 71%);box-shadow:0 3px 9px #0006;pointer-events:none}
-.pad [data-action]{border:1px solid #c89e64;background:linear-gradient(#395f82,#112b4c 80%);border-radius:15px;min-height:0;touch-action:none;box-shadow:inset 0 2px 2px #fff3,0 3px 4px #0006;position:relative}
-.pad [data-action]:not([data-action=rotate]):before{content:"";width:12px;height:12px;border:solid #ffe2a0;border-width:4px 4px 0 0;transform:rotate(var(--dir));border-radius:2px}
-[data-action=left]{grid-area:2/1;--dir:-135deg}
-[data-action=right]{grid-area:2/3;--dir:45deg}
-[data-action=rotate]{grid-area:1/2}
+.field:after{content:"";position:absolute;inset:2px;border-radius:14px;box-shadow:inset 0 0 0 1px #fff3cf70,inset 0 3px 15px #0007;pointer-events:none}
+footer{
+  height:var(--foot);width:min(100cqw,540px);align-self:center;
+  display:grid;grid-template-columns:40fr 60fr;gap:clamp(12px,4cqw,22px);
+  padding:7px clamp(8px,3cqw,18px) 9px;
+}
+.summary,.pad{
+  height:100%;display:grid;grid-template-rows:minmax(0,1.2fr) minmax(44px,1fr);
+  gap:6px;min-width:0;
+}
+.summary{grid-template-columns:minmax(0,1fr) clamp(44px,12cqw,58px);column-gap:3px}
+.tally{display:grid;align-content:space-evenly;padding-left:2px}
+.tally div{display:flex;justify-content:space-between;align-items:center;gap:3px}
+.tally label,.tally span{font-size:clamp(10px,2.8cqw,13px);color:#e2cfb4}
+#score,#moves{font-size:clamp(14px,4.35cqw,22px);line-height:1.1;font-variant-numeric:tabular-nums}
+#moves{color:var(--gold)}
+#furnace{height:100%;min-height:0;grid-template-rows:1fr 3px 13px;gap:1px;font-size:10px;line-height:1}
+#loaf{height:clamp(27px,4.4cqh,42px);width:100%}
+#heat{width:84%;height:3px;border-radius:4px;background:linear-gradient(90deg,#ffc264 var(--fill,0%),#486383 var(--fill,0%))}
+#furnace:enabled{filter:drop-shadow(0 0 5px #ffb335);color:#fff3a0}
+#pause{
+  grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:9px;
+  font-size:clamp(14px,3.7cqw,18px);letter-spacing:.08em;
+  border:1px solid #d5bb8f8c;border-radius:14px;background:linear-gradient(#23334c,#101d33);
+  box-shadow:inset 0 1px 1px #ffedce35,0 3px 3px #02091ca6;
+}
+#pause:before{content:"";width:4px;height:13px;border-inline:4px solid #ffe3a4;border-radius:1px}
+.pad{grid-template-columns:1fr 1.35fr 1fr;touch-action:none}
+.pad [data-action]{
+  border:1px solid #c89e64;background:linear-gradient(#395f82,#112b4c 80%);border-radius:15px;min-height:0;
+  touch-action:none;box-shadow:inset 0 2px 2px #fff3,0 3px 4px #0006;
+}
+.pad [data-action]:not([data-action=rotate]):before{
+  content:"";width:12px;height:12px;border:solid #ffe2a0;border-width:4px 4px 0 0;
+  transform:rotate(var(--dir));border-radius:2px;
+}
+[data-action=left]{grid-area:1/1;--dir:-135deg}
+[data-action=right]{grid-area:1/3;--dir:45deg}
+.pad [data-action=rotate]{grid-area:1/2;border-color:#ffdb86;background:linear-gradient(#427896,#164069 85%)}
+.pad .clockwise{scale:1.27}
+[data-action=drop]{grid-area:2/1/3/4;--dir:135deg}
+[data-action=drop]:before{margin-top:-6px}
 .clockwise{display:inline-block;position:relative;width:24px;height:24px;border:3px solid #ffe2a0;border-right-color:transparent;border-radius:50%;transform:rotate(15deg);vertical-align:middle}
 .clockwise:after{content:"";position:absolute;right:-5px;top:-4px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:9px solid #ffe2a0;transform:rotate(-35deg)}
 .guide .clockwise{scale:.76}
 
-[data-action=drop]{grid-area:3/2;--dir:135deg}
-#pause{grid-area:1/3;justify-self:end;align-self:start;transform:translateY(-3px);background:#071a36a6;border-color:#ffdf9d66}
-#furnace{grid-area:1/1;justify-self:start;width:44px;min-height:0;position:relative;font-size:10px;line-height:1;gap:1px;align-self:start}
-#loaf{width:40px;height:clamp(26px,4cqh,34px)}
-#heat{width:80%;height:3px;border-radius:5px;background:linear-gradient(90deg,#ffc264 var(--fill,0%),#486383 var(--fill,0%))}
-#furnace:enabled{filter:drop-shadow(0 0 5px #ffb335);color:#fff3a0}
 @media(max-width:365px){.stats{font-size:10px}header{width:95cqw;align-self:center}}
 .layer{position:absolute;inset:0;z-index:2;text-align:center;display:flex;align-items:center;flex-direction:column;padding:calc(var(--top) + 3cqh) 12px calc(var(--bottom) + 2cqh);background:#071629}
 #coverLogo{width:96%;height:22cqh;filter:drop-shadow(0 7px 5px #05082199);margin-top:4cqh}
@@ -87,8 +109,8 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 @media(max-height:600px){.guide{margin:5px 0}.guide b{display:inline}#coverLogo{margin:0}.credit{margin-top:9px}#menu{justify-content:safe center}}
 @media(orientation:landscape) and (max-height:560px){
  #game{--head:42px;--foot:0px;margin-right:40cqw}
- footer{position:absolute;right:1%;bottom:3%;width:42cqw;flex-direction:column;height:auto}
- .pad{width:min(38cqw,60cqh)}
+ footer{position:absolute;right:1%;bottom:5%;width:42cqw;height:min(90cqh,292px);grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:12px}
+ .summary{grid-template-columns:1fr 60px}
   #cast{display:none}
  .stats{font-size:9px}header{width:52cqw;align-self:center}.layer{overflow:auto}
 }
@@ -101,15 +123,19 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <div class="stats"><span id="stageLabel" class="gold"></span><span id="chainGoal"></span><span><img src="assets/bakery/kogemushi.png" alt="こげむし"><b id="bugs"></b></span></div>
 <div class="next"><label for="preview">次</label><canvas id="preview" width="112" height="56" aria-label="次のペア"></canvas></div>
 </header>
-<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、上で回転、下で落とす"></canvas></div>
+<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、中央で時計回りに回転、下で落とす"></canvas></div>
 <footer>
 <div class="summary">
-<div><label for="score">得点　</label><b id="score">0</b></div>
-<div id="movesBox">残り<b id="moves"></b></div>
+  <div class="tally">
+    <div><label for="score">得点</label><b id="score">0</b></div>
+    <div><span>残り</span><b id="moves"></b></div>
+  </div>
+  <button id="furnace" disabled aria-label="15個消すと下の段を焼けます">
+    <img id="loaf" src="assets/bakery/bread-0-0.png" alt=""><span id="heat"></span><span id="rackLabel"></span>
+  </button>
+  <button id="pause" disabled aria-label="ポーズ">ポーズ</button>
 </div>
 <div class="pad" role="group" aria-label="右手の操作キー">
-<button id="furnace" disabled aria-label="15個消すと下の段を焼けます"><img id="loaf" src="assets/bakery/bread-0-0.png" alt=""><span id="heat"></span><span id="rackLabel"></span></button>
-<button id="pause" disabled aria-label="一時停止"></button>
 <button data-action="rotate" aria-label="時計回りに90度回転"><span class="clockwise" aria-hidden="true"></span></button>
 <button data-action="left" aria-label="左"></button><button data-action="right" aria-label="右"></button>
 <button data-action="drop" aria-label="下で一気に落とす"></button>
@@ -120,7 +146,7 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <img id="coverLogo" src="assets/bakery/title.png" alt="さらちゃんのおやつオーブン">
 <div id="cast"><img src="assets/bakery/front-1.png" alt=""><img src="assets/bakery/front-2.png" alt=""><img src="assets/bakery/front-5.png" alt=""><img src="assets/bakery/donut-cycles.png" alt=""><img src="assets/bakery/front-3.png" alt=""></div>
 <h2 id="coverTitle">同じ顔を5つつなげよう</h2>
-<p id="coverText">全20面。右下の十字キーで操作しよう。<br>となりの虫を消して、注文をそろえてね。</p>
+<p id="coverText">全20面。右下のボタンで操作しよう。<br>となりの虫を消して、注文をそろえてね。</p>
 <div class="guide"><span><b>← →</b>移動</span><span><b><i class="clockwise" aria-hidden="true"></i></b>時計回り</span><span><b>↓</b>落とす</span></div>
 <button class="primary" id="start" disabled>スタート</button>
 <button id="fromStart" hidden>最初から遊ぶ</button>
