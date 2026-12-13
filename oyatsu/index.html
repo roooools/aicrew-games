@@ -32,10 +32,25 @@ header{width:min(100cqw,max(100%,360px));align-self:center;height:var(--head);pa
 label,.gold{color:var(--gold);font-size:12px}
 .next{display:flex;gap:3px;align-items:center;flex:none;margin-left:auto;padding-left:6px;border-left:1px solid #edc27157}
 #preview{width:clamp(46px,7cqh,64px);height:auto}
-.stats{flex:1;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;font-size:clamp(10px,3cqw,14px);line-height:1.35;text-shadow:0 1px 3px black}
-.stats img{width:19px;height:19px;vertical-align:middle;margin-right:2px}
+.stats{flex:1;min-width:0;display:grid;justify-items:start;align-content:center;gap:1px;font-size:clamp(10px,3cqw,13px);line-height:1.25}
 #stageLabel{font-size:inherit}
-#chainGoal{grid-area:2/1/3/3;white-space:nowrap;font-size:min(3cqw,12px)}
+#chainGoal{display:flex;align-items:center;gap:clamp(4px,2cqw,10px);font-size:clamp(11px,3.2cqw,15px)}
+.goal{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.goal img{width:1.75em;height:1.75em}
+.goal.done{color:#a2ffdb}
+.goal.done::after{content:"";width:.47em;height:.83em;transform:rotate(43deg) translateY(-.14em);border:solid #a2ffdb;border-width:0 .2em .2em 0;margin-right:4px}
+#brief{position:absolute;inset:3px;display:grid;place-items:center;border-radius:14px;background:#03112e70}
+.ticket{width:min(94%,350px);background:linear-gradient(#122d4ef7,#071731fc);border:1px solid #f1c979;border-radius:18px;padding:clamp(9px,3cqw,16px);box-shadow:0 10px 32px #0006;text-align:center}
+.ticket h2{margin:0;color:#ffdc96;font-size:clamp(16px,4.4cqw,21px)}
+.ticket p{margin:4px 0;font-size:clamp(12px,3.5cqw,16px)}
+.ticket .goal{gap:9px;font-size:clamp(12px,3.6cqw,16px);padding:5px 0;border-top:1px solid #c7e2ff2e}
+.ticket .goal img,.symbol{width:2.1em;height:2.1em}
+.symbol{display:grid;place-items:center;font-size:inherit;color:#ffdc96}
+#brief .primary{min-height:40px;margin:10px auto 4px;font-size:16px}
+#pauseGoals{width:min(95%,355px)}
+#pauseGoals b{margin-left:auto;color:var(--gold);font-size:.87em}
+#menu p{margin:0;font-size:clamp(11px,1.7cqh,15px)}
+@media(max-height:660px){#menu .guide{display:none}.ticket .goal{padding:2px 0}}
 #board{display:block;width:100%;height:auto;aspect-ratio:8/13;outline:0;touch-action:none}
 .field{position:relative;padding:2px;border-radius:17px;background:linear-gradient(130deg,#ffeba3,#a66a29 20%,#ffdd88 42%,#74401e 69%,#ffca72);box-shadow:0 2px 12px #0008}
 .field canvas{border-radius:14px}
@@ -115,7 +130,7 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
  .stats{font-size:9px}header{width:52cqw;align-self:center}.layer{overflow:auto}
 }
 .voiceCredit{font-size:10px;color:#e0caaa}
-#pest.done{color:#a5ffd6}
+
 #notice{position:absolute;top:36%;left:50%;transform:translateX(-50%);width:max-content;max-width:96%;border-radius:15px;padding:9px 14px;background:#06152df0;border:1px solid #f1c979;text-align:center;color:#fff7e8;pointer-events:none;font-size:clamp(12px,3.4cqw,18px);white-space:pre-line;box-shadow:0 6px 24px #06132d66}
 #notice::first-line{font-size:1.22em;color:#a5ffd6}
 #cover[data-result]{justify-content:safe center;gap:6px;overflow:auto;--accent:#a2ffdb}
@@ -135,16 +150,32 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 #report .missing{color:#ffbea5}
 #cover[data-result] .credit{margin-top:1cqh}
 @media(max-height:520px){#cover[data-result] #cast{display:none}#report{margin:0;padding:4px 12px}#report div{padding:2px 0}}
+#menu{gap:5px}
+#menu .options{flex-direction:row;align-self:center;margin:2px auto}
+@media(max-width:365px){#chainGoal{gap:5px;font-size:10.5px}.goal{gap:2px}}
+@media(orientation:landscape) and (max-height:560px){.ticket .goal{font-size:11px}.ticket{padding:6px}#brief .primary{margin:4px auto;min-height:30px}#briefTip{display:none}}
 </style>
 </head>
 <body data-mode="ready">
 <main>
 <section id="game">
 <header>
-<div class="stats"><span id="stageLabel" class="gold"></span><span id="chainGoal"></span><span id="pest"><img src="assets/bakery/kogemushi.png" alt="こげむし"><b id="bugs"></b></span></div>
+<button class="stats" id="goalDetails" aria-label="クリア条件を確認して一時停止">
+<span id="stageLabel" class="gold"></span><span id="chainGoal"></span>
+</button>
 <div class="next"><label for="preview">次</label><canvas id="preview" width="112" height="56" aria-label="次のペア"></canvas></div>
 </header>
-<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、中央で時計回りに回転、下で落とす"></canvas><div id="notice" role="status" hidden></div></div>
+<div class="field"><canvas id="board" tabindex="0" width="448" height="728" aria-label="左右で移動、中央で時計回りに回転、下で落とす"></canvas>
+<div id="brief" hidden>
+  <section class="ticket">
+    <h2 id="briefTitle"></h2>
+    <p id="briefRule"></p>
+    <div id="briefGoals"></div>
+    <p id="briefTip"></p>
+    <button class="primary" id="begin">プレイ開始</button>
+  </section>
+</div>
+<div id="notice" role="status" hidden></div></div>
 <footer>
 <div class="summary">
   <div class="tally">
@@ -168,7 +199,7 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <div id="cast"><img src="assets/bakery/front-1.png" alt=""><img src="assets/bakery/front-2.png" alt=""><img src="assets/bakery/front-5.png" alt=""><img src="assets/bakery/donut-cycles.png" alt=""><img src="assets/bakery/front-3.png" alt=""></div>
 <div id="resultStage" hidden></div>
 <h2 id="coverTitle" aria-live="polite">同じ顔を5つつなげよう</h2>
-<p id="coverText">全20面。右下のボタンで操作しよう。<br>虫を全部消して、上の注文をすべて達成しよう。</p>
+<p id="coverText">同じ顔を上下左右に5つつなげると、となりの虫も消えるよ。<br>画面上の目標を全部達成したらクリア！</p>
 <div id="report" hidden></div>
 <div class="guide"><span><b>← →</b>移動</span><span><b><i class="clockwise" aria-hidden="true"></i></b>時計回り</span><span><b>↓</b>落とす</span></div>
 <button class="primary" id="start" disabled>スタート</button>
@@ -178,8 +209,8 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <small class="voiceCredit">VOICEVOX:ずんだもん　VOICEVOX:雨晴はう</small>
 </section>
 <section class="layer" id="menu" hidden>
-<h2 id="orderName"></h2><p id="hint"></p>
-<p>虫を全部消して、注文と連鎖の目標も達成しよう。<br>同じ顔を上下左右に5つつなげると、となりの虫も消えるよ。<br>さらちゃんは、となりのおやつと一緒に消せるよ。<br>2連鎖から十字の光で遠くの虫も消せるよ。<br>15個消したらパンを押して一番下の段を焼こう。</p>
+<h2 id="orderName"></h2><section class="ticket" id="pauseGoals"></section><p id="hint"></p>
+<p>同じ顔を上下左右に5つつなげると、となりの虫も消えるよ。<br>さらちゃんは、となりのおやつと一緒に消せるよ。<br>2連鎖から十字の光で遠くの虫も消せるよ。<br>15個消すとパンのボタンで下の段を焼けるよ。<br>焼いた分は注文の数に入らないよ。</p>
 <div class="guide"><span><b>← →</b>移動</span><span><b><i class="clockwise" aria-hidden="true"></i></b>時計回り</span><span><b>↓</b>落とす</span></div>
 <div>最高記録　<b id="best"></b>点</div>
 <div class="options"><button id="audio"></button><button id="full" hidden>全画面</button></div>
@@ -187,5 +218,5 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 </section>
 <div id="message" role="status"></div>
 </main>
-<script type="module" src="js/oyatsu.js?v=retry14"></script>
+<script type="module" src="js/oyatsu.js?v=goals14"></script>
 </body></html>

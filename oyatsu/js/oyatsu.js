@@ -68,39 +68,72 @@ let placed=0, bonusTaken=false;
 let noticeLeft=0;
 function goals(){
   const order=orders[stage];
+  const total=order.cols.flat().filter(c=>c===BUG).length;
   const bugs=board.flat().filter(c=>c===BUG).length;
-  const list=[{name:'こげむし',done:bugs===0,remaining:bugs+'匹',label:'あと'+bugs+'匹'}];
+  const list=[{name:'こげむし',icon:BUG,done:bugs===0,remaining:'あと'+bugs+'匹',
+    task:'こげむしを'+total+'匹すべて消す',progress:(total-bugs)+'/'+total,label:'虫があと'+bugs+'匹'}];
   if(order.chain>1){
-    list.push({name:order.chain+'連鎖',done:peak>=order.chain,
-      remaining:'最大'+peak+'連鎖',label:order.chain+'連鎖をねらおう',short:order.chain+'連鎖'});
+    list.push({name:order.chain+'連鎖',done:peak>=order.chain,remaining:'最大'+peak+'連鎖',
+      task:order.chain+'連鎖以上を1回つくる',progress:order.chain+'連鎖',label:order.chain+'連鎖をねらおう'});
   }
   for(const [color,target] of order.recipeGoals||[]){
     const count=delivered[color]||0;
-    const remaining='あと'+Math.max(0,target-count)+(color===5?'人':'個');
-    list.push({name:ingredientNames[color],done:count>=target,remaining,label:ingredientNames[color]+remaining,short:ingredientNames[color]+remaining.slice(2)});
+    const name=color===5?'さらちゃん':ingredientNames[color];
+    const unit=color===5?'人':'個';
+    const remaining='あと'+Math.max(0,target-count)+unit;
+    list.push({name,icon:color,done:count>=target,remaining,label:name+remaining,
+      task:name+'を合計'+target+unit+'消す',progress:Math.min(count,target)+'/'+target});
   }
   return list;
 }
+function goalRow(goal,compact=false){
+  const row=document.createElement('span');
+  row.className='goal'+(goal.done?' done':'');
+  if(goal.icon&&!(compact&&goal.done&&goal.icon===BUG)){
+    const icon=document.createElement('img');
+    icon.src=pictures[goal.icon-1].src;
+    icon.alt='';
+    row.append(icon);
+  }else if(!compact){
+    const chain=document.createElement('span');
+    chain.className='symbol';
+    chain.textContent='連鎖';
+    row.append(chain);
+  }
+  const text=compact?(goal.done&&goal.icon===BUG?'虫':goal.progress):goal.task;
+  row.append(text);
+  row.setAttribute('aria-label',goal.task+'、'+(goal.done?'達成':goal.remaining));
+  return row;
+}
+function showBrief(){
+  const order=orders[stage];
+  $('briefTitle').textContent='第'+(stage+1)+'面のクリア条件';
+  $('briefRule').textContent=order.limit+'手以内に、次の目標をすべて達成';
+  $('briefGoals').replaceChildren(...goals().map(g=>goalRow(g)));
+  $('briefTip').textContent=order.firstCatchBonus?'1手目で虫を消すと、もう1手もらえるよ。':
+    order.chain>1?'消えたあとに落ちてきた顔が続けて消えると連鎖！':'同じ顔を5つつなげると、となりの虫も消えるよ。';
+  $('brief').hidden=false;
+}
 function objective(){
-  const o=orders[stage], [pest,...ordersLeft]=goals();
-  $('stageLabel').textContent='第'+(stage+1)+'面 / '+orders.length;
-  $('hint').textContent=o.hint;
-  $('orderName').textContent=(stage+1)+'/'+orders.length+'　'+o.name;
+  const order=orders[stage],list=goals();
+  const completed=list.filter(g=>g.done).length;
+  $('stageLabel').textContent='第'+(stage+1)+'面 / '+orders.length+'　クリア条件 '+completed+'/'+list.length+' 達成';
+  $('hint').textContent=order.hint;
+  $('orderName').textContent='第'+(stage+1)+'面　'+order.name;
   $('moves').textContent=moves+'手';
-  $('pest').classList.toggle('done',pest.done);
-  $('pest').querySelector('img').hidden=pest.done;
-  $('bugs').textContent=pest.done?'虫退治 完了':pest.remaining;
-  const pending=ordersLeft.filter(g=>!g.done);
-  if(pest.done&&!pending.length){
-    $('chainGoal').textContent='すべて達成！';
-    return true;
+  $('chainGoal').replaceChildren(...list.map(g=>goalRow(g,true)));
+  if(paused){
+    $('pauseGoals').replaceChildren(...list.map(g=>{
+      const row=goalRow(g);
+      if(!g.done){
+        const remaining=document.createElement('b');
+        remaining.textContent=g.remaining;
+        row.append(remaining);
+      }
+      return row;
+    }));
   }
-  if(ordersLeft.length){
-    $('chainGoal').textContent=pending.length?'残り '+pending.map(g=>g.short).join('　'):'注文達成！　虫を全部消そう';
-  }else{
-    $('chainGoal').textContent=bonusTaken?'初手ボーナス ＋1手獲得':placed===0?'初手で虫を取ると ＋1手':'虫をすべて追い払おう';
-  }
-  return false;
+  return completed===list.length;
 }
 function finish(result){
   outcome=result;mode='over';active=null;
@@ -108,6 +141,7 @@ function finish(result){
   finishMusic(won);
   cancelInput();
   $('notice').hidden=true;
+  $('brief').hidden=true;
   nextColors=[];drawPreview();
   $('cover').dataset.result=won?'clear':'miss';
   $('resultStage').hidden=false;
@@ -118,7 +152,7 @@ function finish(result){
     const row=document.createElement('div');
     const name=document.createElement('span');
     const state=document.createElement('b');
-    name.textContent=goal.name;
+    name.textContent=goal.task;
     state.textContent=goal.done?'達成！':goal.remaining;
     if(!goal.done)state.className='missing';
     row.append(name,state);
@@ -243,7 +277,7 @@ function start(){
   o.cols.forEach((column,x)=>column.forEach((v,i)=>board[ROWS-1-i][x]=v));
   nextColors=recipe();updateScore(0);objective();
   $('cover').hidden=true;show(o.hint);
-  spawn();boardCanvas.focus({preventScroll:true});
+  spawn();showBrief();boardCanvas.focus({preventScroll:true});
 }
 function spawn(){
   angle=0;targetAngle=0;
@@ -317,6 +351,7 @@ function command(action){
     return;
   }
   if(paused||mode!=='fall')return;
+  $('brief').hidden=true;
   if(action==='left'||action==='right'){if(shift(action==='left'?-1:1,0))sound('move');}
   else if(action==='soft'){shift(0,1);fall=0;}
   else if(action==='rotate'){
@@ -331,6 +366,7 @@ function command(action){
 }
 function fallInterval(){return Math.max(420,1020-Math.floor(cleared/24)*55);}
 function advance(dt){
+  if(!$('brief').hidden)return;
   if(paused||mode==='ready'||mode==='over')return;
   if(!$('notice').hidden){
     noticeLeft-=dt;
@@ -533,6 +569,11 @@ $('start').addEventListener('click',()=>{
   if(mode==='ready'&&matchMedia('(pointer: coarse)').matches&&!navigator.standalone)enterFull();
   command('start');
 });
+$('begin').addEventListener('click',()=>{
+  $('brief').hidden=true;
+  boardCanvas.focus({preventScroll:true});
+});
+$('goalDetails').addEventListener('click',()=>command('pause'));
 $('pause').addEventListener('click',()=>command('pause'));
 $('furnace').addEventListener('click',()=>command('burn'));
 let contact=null;
@@ -624,6 +665,6 @@ if(stage>0&&!reserve){
 }
 if(reserve){
   $('coverTitle').textContent=orders[stage].name;$('coverText').textContent=orders[stage].hint;
-  $('orderName').textContent='2/'+orders.length+'　'+orders[stage].name;$('moves').textContent='2手';$('chainGoal').textContent='初手で虫を取ると ＋1手';
+
 }
 updateBakery();updateControls();$('start').disabled=false;requestAnimationFrame(loop);
