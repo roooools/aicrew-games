@@ -1354,10 +1354,12 @@ if (TOUCH && padEl) {
     padBounds = {
       left: (pad.left-canvas.left)*VW/canvas.width,
       right: (pad.right-canvas.left)*VW/canvas.width,
-      top: (pad.top+pad.height*.36-canvas.top)*VH/canvas.height
+      top: (pad.top-canvas.top)*VH/canvas.height,
+      bottom: (pad.bottom-canvas.top)*VH/canvas.height
     };
   };
   measurePad();
+  padEl.addEventListener('padmove', measurePad);
   addEventListener('resize', measurePad);
   const observer = new ResizeObserver(measurePad);
   for (const el of [cv,padEl,document.body]) observer.observe(el);
@@ -1393,7 +1395,7 @@ function draw() {
   if (padBounds) {
     const x = P.x - (L?.camX || 0);
     padEl.classList.toggle('near-player', G.scene==='play' &&
-      x > padBounds.left-72 && x < padBounds.right+72 && P.y > padBounds.top-28);
+      x > padBounds.left-72 && x < padBounds.right+72 && P.y > padBounds.top-28 && P.y < padBounds.bottom+SIZE[P.form === 'small' ? 'small' : 'big'].draw);
   }
   if (G.scene === 'title') { drawTitleBG(); return; }
   if (G.scene === 'intro' || G.scene === 'gameover') {

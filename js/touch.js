@@ -15,25 +15,34 @@ if (TOUCH) {
   const drop = c => { const n = (count.get(c) || 1) - 1; count.set(c, Math.max(0, n)); if (n <= 0) send('keyup', c); };
   const buzz = () => navigator.vibrate && navigator.vibrate(6);
 
-  // ---- d-pad: one disc; the thumb's offset from its centre picks the direction ----
-  // A finger that starts on the disc keeps steering it even after sliding off the edge.
-  const dpad = document.getElementById('dpad');
-  let dFinger = null, dKeys = new Set();
+  // Floating stick: the first contact anchors the base until that finger lifts.
+  const steer = document.getElementById('steer');
+  const dpad = document.getElementById('dpad'), knob = dpad.firstElementChild;
+  let dFinger = null, dKeys = new Set(), originX, originY, radius;
+  const moveBase = (left, top) => {
+    dpad.style.left = left;
+    dpad.style.top = top;
+    dpad.dispatchEvent(new Event('padmove'));
+  };
   const dpadSet = (x, y) => {
-    const r = dpad.getBoundingClientRect(), rad = r.width / 2;
-    const dx = (x - (r.left + rad)) / rad, dy = (y - (r.top + rad)) / rad;
+    const dx = x - originX, dy = y - originY, len = Math.hypot(dx, dy);
+    const scale = radius / Math.max(radius, len);
+    knob.style.transform = `translate(${dx*scale}px,${dy*scale}px)`;
     const want = new Set();
-    if (dx < -0.2) want.add('ArrowLeft'); else if (dx > 0.2) want.add('ArrowRight');
-    if (dy > 0.42 && dy > Math.abs(dx) * 0.55) want.add('ArrowDown');
+    // Keep near-vertical swipes on the pipe and small diagonal drift out of crouch.
+    if (len >= 5) {
+      if (Math.abs(dx) > Math.abs(dy)*.45) want.add(dx < 0 ? 'ArrowLeft' : 'ArrowRight');
+      if (dy > Math.abs(dx)*.85) want.add('ArrowDown');
+    }
     for (const c of dKeys) if (!want.has(c)) drop(c);
     for (const c of want) if (!dKeys.has(c)) { hold(c); buzz(); }
     dKeys = want;
-    for (const arm of dpad.querySelectorAll('[data-arm]')) arm.classList.toggle('on', want.has(arm.dataset.arm));
   };
   const dpadEnd = () => {
     for (const c of dKeys) drop(c);
-    dKeys = new Set(); dFinger = null;
-    for (const arm of dpad.querySelectorAll('[data-arm]')) arm.classList.remove('on');
+    dKeys.clear(); dFinger = null;
+    knob.style.transform = '';
+    moveBase('', '');
   };
 
   // ---- buttons: each finger holds at most one; sliding moves it to the button underneath ----
@@ -45,7 +54,12 @@ if (TOUCH) {
   const onTouch = e => {
     e.preventDefault();
     for (const t of e.changedTouches) {
-      if (e.type === 'touchstart' && dFinger === null && dpad.contains(t.target)) dFinger = t.identifier;
+      if (e.type === 'touchstart' && dFinger === null && t.target === steer) {
+        dFinger = t.identifier;
+        originX = t.clientX; originY = t.clientY;
+        moveBase(originX + 'px', originY + 'px');
+        radius = dpad.getBoundingClientRect().width / 2;
+      }
       if (t.identifier === dFinger) { dpadSet(t.clientX, t.clientY); continue; }
       const now = btnAt(t.clientX, t.clientY), was = held.get(t.identifier);
       if (now === was) continue;
@@ -64,6 +78,14 @@ if (TOUCH) {
   pad.addEventListener('touchmove', onTouch, { passive: false });
   pad.addEventListener('touchend', onEnd, { passive: false });
   pad.addEventListener('touchcancel', onEnd, { passive: false });
+
+  const resetControls = () => {
+    if (dFinger !== null) dpadEnd();
+    for (const btn of held.values()) release(btn);
+    held.clear();
+  };
+  addEventListener('blur', resetControls);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetControls(); });
 
   // stop pinch / double-tap zoom and the long-press menu anywhere on the page
   for (const ev of ['gesturestart', 'dblclick', 'contextmenu']) addEventListener(ev, e => e.preventDefault());
