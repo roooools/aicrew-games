@@ -85,6 +85,8 @@ if (TOUCH) {
     held.clear();
   };
   addEventListener('blur', resetControls);
+  addEventListener('pagehide', resetControls);
+  matchMedia('(orientation: portrait)').addEventListener('change',resetControls);
   document.addEventListener('visibilitychange', () => { if (document.hidden) resetControls(); });
 
   // stop pinch / double-tap zoom and the long-press menu anywhere on the page
