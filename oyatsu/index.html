@@ -156,6 +156,126 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 #menu .options{flex-direction:row;align-self:center;margin:2px auto}
 @media(max-width:365px){#chainGoal{gap:5px;font-size:10.5px}.goal{gap:2px}}
 @media(orientation:landscape) and (max-height:560px){.ticket .goal{font-size:11px}.ticket{padding:6px}#brief .primary{margin:4px auto;min-height:30px}#briefTip{display:none}}
+/* Bakery stamp card. Keep the board and the right thumb controls at full size. */
+#cover:not([data-result]){overflow-y:auto;justify-content:safe center}
+#cover:not([data-result])>*{flex-shrink:0}
+#cover:not([data-result]) #coverLogo{height:min(21cqh,210px);margin-top:1cqh}
+#cover:not([data-result]) #cast{width:min(91%,43cqh);margin:1cqh auto 0}
+#cover:not([data-result]) #coverTitle{font-size:clamp(17px,2.8cqh,26px)}
+#cover:not([data-result]) #coverText{margin:4px auto;line-height:1.55}
+#cover:not([data-result]) .credit{margin-top:1.4cqh}
+#openBook{order:0;display:grid;grid-template-columns:51px 1fr 14px;align-items:center;justify-items:stretch;gap:9px;max-width:322px;width:92%;min-height:65px;padding:6px 12px 6px 7px;border:1px solid #f4c87d;border-radius:17px;background:linear-gradient(#27466a,#102849 63%,#0a1c37);color:#ffefd2;box-shadow:inset 0 0 0 3px #122b4b,0 3px 0 #05132c,0 6px 20px #02081755}
+#openBook:after{content:'';display:block;width:9px;height:9px;transform:rotate(-45deg);border:solid #ffd986;border-width:0 3px 3px 0}
+#cover:not([data-result]) #openBook{margin:clamp(17px,3.3cqh,40px) auto .8cqh}
+#stampImage{width:48px;height:47px;filter:drop-shadow(0 3px 2px #03092199)}
+.bookWords{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;text-align:left;font-size:clamp(12px,3.7cqw,16px)}
+#stampTotal{color:#ffdc92;font-size:.95em}
+#stampProgress{appearance:none;height:7px;border:0;width:100%;border-radius:8px;background:#07172e;grid-column:1/-1;overflow:hidden}
+#stampProgress::-webkit-progress-bar{background:#07172e}
+#stampProgress::-webkit-progress-value{background:linear-gradient(90deg,#ff9948,#ffdf7d);border-radius:8px}
+#stampProgress::-moz-progress-bar{background:#ffd169}
+#cover[data-result] #openBook{margin:3px auto;min-height:53px;padding-block:2px}
+#cover[data-result] #cast{margin-bottom:.6cqh}
+#cover[data-result] #resultStage{order:-3}
+#cover[data-result] #coverTitle{order:-2}
+#cover[data-result] #coverText{order:-1}
+#cover[data-result] #cast{order:-4}
+#cover[data-result] #report{margin:4px auto 10px}
+#cover[data-result] #retryOrder{margin-top:1px}
+#album{width:min(94vw,427px);max-height:94dvh;padding:clamp(11px,3.8vw,20px);border:2px solid #e7b865;border-radius:24px;color:#ffefcb;background:radial-gradient(ellipse at top,#255479,#102b50 47%,#081932);box-shadow:inset 0 0 0 4px #091d36,0 20px 70px #02081d99;text-align:center;overscroll-behavior:contain}
+#album::backdrop{background:#020b20d9;backdrop-filter:blur(5px)}
+.albumTitle{display:flex;align-items:center;gap:9px;justify-content:center;margin:2px 0 13px}
+.albumTitle h2{color:#ffe7ab;font-size:clamp(17px,5vw,22px);margin:0;text-shadow:0 2px 1px #071629}
+#stampCount{border:1px solid #dca850;border-radius:30px;background:#0b1c36;color:#ffd77e;font-size:14px;padding:3px 11px}
+#stamps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.8vw,9px);margin:4px 0 13px}
+#stamps button{position:relative;aspect-ratio:1;min-width:0;min-height:0;border-radius:25%;border:1px dashed #57728a;background:#0a1f3a;color:#aac2d5;font-size:15px}
+#stamps button:enabled{border:2px solid #ffc770;background:radial-gradient(#fffad7 20%,#ffdc85 70%,#bc702a);box-shadow:inset 0 0 0 2px #9a511e55,0 2px #6c4119}
+#stamps button[aria-pressed=true]{outline:3px solid #8effe5;outline-offset:1px}
+#stamps img{width:95%;height:88%;filter:drop-shadow(0 2px 1px #8e512b88)}
+#stamps button:enabled span{font-size:11px;position:absolute;bottom:0;left:0;border-radius:6px 8px 5px 10px;min-width:18px;line-height:16px;background:#683619;color:white}
+#orderDetail{font-size:clamp(13px,3.9vw,17px);color:#ffe5a9;border-top:1px dashed #b49e75ad;padding-top:12px;display:block}
+#orderStats,#storageNote{font-size:13px;margin:4px auto}
+#playAgain{margin:10px auto 6px;font-size:17px;min-height:44px}
+#closeBook,#backRun,#resumeStory{min-height:42px;margin:0 auto;padding:0 18px;color:#ffe0a8;text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#briefTip{line-height:1.45}
+#brief .ticket{max-height:100%;overflow:auto}
+#brief .ticket .goal{white-space:normal;text-align:left}
+#brief .ticket .goal img{flex:none}
+#pauseGoals .goal{white-space:normal;text-align:left}
+#pauseGoals .goal b,#pauseGoals .goal img{flex:none}
+#stampTip{color:#ffd676;font-size:clamp(11px,3.1cqw,14px);margin:4px auto}
+#menu{justify-content:safe center}
+#menu>*{flex-shrink:0}
+#cover[data-result]>*{flex-shrink:0}
+#cover[data-result] #cast img,#cast img{min-width:0}
+#game[data-practice] #stageLabel:before{content:'練習　';color:#92ffde}
+#notice{top:29%;font-size:clamp(11px,3.1cqw,15px);padding:7px 13px}
+@keyframes breadStamp{0%{transform:scale(1.42) rotate(-16deg);opacity:0}65%{transform:scale(.89) rotate(4deg);opacity:1}100%{transform:none}}
+@media(prefers-reduced-motion:no-preference){
+  #openBook.awarded #stampImage{animation:breadStamp .5s ease-out both}
+}
+@media(max-height:735px){
+  #cover:not([data-result]) #coverLogo{height:17cqh;margin-top:0}
+  #cover:not([data-result]) #cast{width:min(83%,37cqh)}
+  #cover:not([data-result]) #openBook{margin:2.2cqh auto 1cqh;min-height:53px;padding-block:2px}
+  #cover:not([data-result]) .guide{margin:.2cqh auto 1cqh}
+  #cover:not([data-result]) .guide b{display:inline;font-size:1.15em}
+  #cover:not([data-result]) #coverText{font-size:12px}
+  #cover[data-result] #cast{width:25cqh}
+  #cover[data-result]{gap:3px}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #cover:not([data-result]){display:grid;grid-template-columns:44fr 56fr;grid-auto-rows:auto;align-content:safe center;justify-items:center;column-gap:12px}
+  #cover:not([data-result]) #coverLogo{grid-area:1/1/4/2;height:33cqh}
+  #cover:not([data-result]) #openBook{grid-area:4/1/7/2;width:98%;grid-template-columns:30px 1fr 10px;gap:5px}
+  #stampImage{width:31px}
+  #cover:not([data-result]) #coverTitle,#cover:not([data-result]) #coverText,#cover:not([data-result]) #fromStart,#cover:not([data-result]) #start,#cover:not([data-result]) .guide{grid-column:2}
+  #cover:not([data-result]) .credit,#cover:not([data-result]) .voiceCredit,#cover:not([data-result]) #version{grid-column:1/-1}
+  #cover:not([data-result]) #start{min-height:41px;font-size:16px}
+  #cover:not([data-result]) .guide{gap:10px}
+  #album{width:min(96vw,620px)}
+  #stamps{grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+  #album{padding:10px}#album .albumTitle,#stamps{margin:0 auto 7px}#orderDetail{padding-top:3px}
+  #album #playAgain,#album #closeBook{margin:1px 6px;vertical-align:middle;display:inline-block;width:42%;font-size:15px}
+  #cover[data-result] #coverTitle{font-size:21px}#cover[data-result]{gap:2px}
+  #cover[data-result] #report{margin:0;font-size:13px}
+  #cover[data-result] #openBook{min-height:41px;padding:1px 10px}
+  #cover[data-result] #stampImage{height:34px}
+  #cover[data-result] #resultStage{font-size:12px}
+  #cover[data-result] #coverText{font-size:13px}
+  #cover[data-result] #start{min-height:38px;font-size:15px}
+  #cover[data-result] .credit{margin:3px auto 0}
+  #cover[data-result] #stampProgress{display:none}
+  #stampTip{display:none}
+  .bookWords{font-size:12px}
+}
+#cover:before{inset:0}
+@media(orientation:landscape) and (max-height:560px){
+  header{width:53cqw;padding:0 3px;gap:3px}
+  #chainGoal{font-size:clamp(10px,1.8cqw,14px);gap:5px}
+  .goal{gap:2px}
+  #chainGoal .goal img{width:1.6em;height:1.6em}
+  #stageLabel{white-space:nowrap}
+  .next{padding-left:3px;gap:2px}
+  #brief{left:50%;right:auto;width:min(55cqw,346px);transform:translateX(-50%);z-index:1}
+  #brief .ticket{width:100%;padding:8px}
+  #briefTitle{font-size:15px}
+  #briefRule{font-size:12px;line-height:1.35}
+  #brief .primary{min-height:38px}
+  #menu{display:grid;grid-template-columns:54fr 46fr;gap:4px 12px;place-items:center;align-content:safe center}
+  #menu h2,#pauseGoals,#hint,#menu #resume{grid-column:1}
+  #menu h2{font-size:15px;grid-row:1}
+  #pauseGoals{grid-row:2/5;width:100%;max-width:356px}
+  #hint{grid-row:5;line-height:1.32}
+  #menu #resume{grid-row:6;min-height:38px;font-size:17px}
+  #menu #hint+p{grid-column:2;grid-row:1/4;line-height:1.42}
+  #menu .guide,#menu .guide+div,#menu .options,#menu #resumeStory{grid-column:2}
+  #menu .guide{display:none}
+  #menu .guide+div{grid-row:4;font-size:13px}
+  #menu .options{grid-row:5;margin:0}
+  #menu .options button{min-height:37px;font-size:13px}
+  #menu #resumeStory{grid-row:6;min-height:38px}
+}
 </style>
 </head>
 <body data-mode="ready">
@@ -174,6 +294,7 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
     <p id="briefRule"></p>
     <div id="briefGoals"></div>
     <p id="briefTip"></p>
+    <p id="stampTip">金の輪は、落とすと最初に消える顔と虫だよ。</p>
     <button class="primary" id="begin">プレイ開始</button>
   </section>
 </div>
@@ -199,6 +320,12 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <section id="cover" class="layer">
 <img id="coverLogo" src="assets/bakery/title.png" alt="さらちゃんのおやつオーブン">
 <div id="cast"><img src="assets/bakery/front-1.png" alt=""><img src="assets/bakery/front-2.png" alt=""><img src="assets/bakery/front-5.png" alt=""><img src="assets/bakery/donut-cycles.png" alt=""><img src="assets/bakery/front-3.png" alt=""></div>
+<button id="openBook" disabled aria-haspopup="dialog">
+  <img id="stampImage" src="assets/bakery/bread-0-2.png" alt="">
+  <span class="bookWords"><span id="stampCaption">パンのスタンプ帳</span><b id="stampTotal">0 / 20</b>
+    <progress id="stampProgress" aria-label="集めたスタンプ" max="20" value="0"></progress>
+  </span>
+</button>
 <div id="resultStage" hidden></div>
 <h2 id="coverTitle" aria-live="polite">同じ顔を5つつなげよう</h2>
 <p id="coverText">同じ顔を上下左右に5つつなげると、となりの虫も消えるよ。<br>画面上の目標を全部達成したらクリア！</p>
@@ -206,10 +333,11 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <div class="guide"><span><b>← →</b>移動</span><span><b><i class="clockwise" aria-hidden="true"></i></b>時計回り</span><span><b>↓</b>落とす</span></div>
 <button class="primary" id="start" disabled>スタート</button>
 <button id="fromStart" hidden>最初から遊ぶ</button>
+<button id="backRun" hidden>本編の続きへ</button>
 <button id="retryOrder" hidden>別の手でこの面を遊ぶ</button>
 <a class="credit" href="https://amitaro.net/voice/voice_rule/" target="_blank" rel="noopener">声素材：あみたろの声素材工房</a>
 <small class="voiceCredit">VOICEVOX:ずんだもん　VOICEVOX:雨晴はう</small>
-<small id="version">Ver. 1.0.0</small>
+<small id="version">Ver. 1.1.0</small>
 </section>
 <section class="layer" id="menu" hidden>
 <h2 id="orderName"></h2><section class="ticket" id="pauseGoals"></section><p id="hint"></p>
@@ -218,8 +346,17 @@ body[data-mode=ready] #game,body[data-mode=over] #game{visibility:hidden}
 <div>最高記録　<b id="best"></b>点</div>
 <div class="options"><button id="audio"></button><button id="full" hidden>全画面</button></div>
 <button class="primary" id="resume">つづける</button>
+<button id="resumeStory" hidden>練習をやめて本編へ</button>
 </section>
+<dialog id="album" aria-labelledby="albumTitle">
+  <div class="albumTitle"><h2 id="albumTitle">パンのスタンプ帳</h2><b id="stampCount"></b></div>
+  <div id="stamps"></div>
+  <div aria-live="polite"><b id="orderDetail"></b><p id="orderStats"></p></div>
+  <p id="storageNote" hidden>このブラウザでは記録を保存できません。</p>
+  <button id="playAgain" class="primary" hidden>この面を練習する</button>
+  <button id="closeBook">もどる</button>
+</dialog>
 <div id="message" role="status"></div>
 </main>
-<script type="module" src="js/oyatsu.js?v=goals14"></script>
+<script type="module" src="js/oyatsu.js?v=1.1.0"></script>
 </body></html>

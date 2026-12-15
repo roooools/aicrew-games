@@ -2,6 +2,8 @@ import {BUG,orders,crossOrigin,bugsHit} from './bakery-orders.js?v=twenty14';
 import { audible, toggleAudio, playMusic, finishMusic, sound } from './bakery-audio.js?v=retry14';
 import { COLS, ROWS, COLORS, makeBoard, getCells, fits, rotatePiece, landing, gravity, groupsToClear } from './oyatsu-rules.js?v=orders';
 
+import { forecast,showGuide,createAlbum,stampBook } from './bakery-guide.js?v=1.1.0';
+
 const $=id=>document.getElementById(id);
 const boardCanvas=$('board'), preview=$('preview');
 const ctx=boardCanvas.getContext('2d'), previewCtx=preview.getContext('2d');
@@ -61,6 +63,20 @@ if(!reserve){
     }
   }catch{}
 }
+// Practice starts from zero and never writes the story checkpoint or overall score.
+let practice=false,story={stage,score:stageScore};
+const stamps=createAlbum(orders.length,stage,reserve);
+const updateBook=stampBook(stamps,orders,index=>{
+  practice=true; stage=index;stageScore=0;outcome='';start();
+});
+$('openBook').hidden=reserve;
+$('openBook').disabled=false;
+function returnToStory(){
+  if(!practice)return;
+  practice=false;stage=story.stage;stageScore=story.score;outcome='';start();
+}
+$('backRun').onclick=returnToStory;
+$('resumeStory').onclick=returnToStory;
 let moves=orders[stage].limit,peak=0,queueIndex=0,outcome='',beams=[];
 const ingredientNames=["","メロン","クロワッサン","お米","ドーナツ","さら"];
 let delivered=[];
@@ -107,7 +123,7 @@ function goalRow(goal,compact=false){
 }
 function showBrief(){
   const order=orders[stage];
-  $('briefTitle').textContent='第'+(stage+1)+'面のクリア条件';
+  $('briefTitle').textContent=(practice?'練習　':'')+'第'+(stage+1)+'面のクリア条件';
   $('briefRule').textContent=order.limit+'手以内に、次の目標をすべて達成';
   $('briefGoals').replaceChildren(...goals().map(g=>goalRow(g)));
   $('briefTip').textContent=order.firstCatchBonus?'1手目で虫を消すと、もう1手もらえるよ。':
@@ -159,24 +175,34 @@ function finish(result){
     $('report').append(row);
   }
   if(won&&!reserve){
+    stamps.award(stage,placed,peak);
+  }
+  if(won&&!reserve&&!practice){
+    story=last?{stage:0,score:0}:{stage:stage+1,score};
     try{
       if(last)localStorage.removeItem(progressKey);
       else localStorage.setItem(progressKey,JSON.stringify({stage:stage+1,score}));
     }catch{}
   }
-  $('coverTitle').textContent=won?(last?'全20面クリア！':'ステージクリア！'):'ざんねん、失敗！';
+  updateBook(won?stage:-1);
+  $('coverTitle').textContent=won?(practice?'練習クリア！':last?'全20面クリア！':'ステージクリア！'):'ざんねん、失敗！';
   $('coverText').textContent=won?placed+'手で達成　最大'+peak+'連鎖　合計'+score+'点':
     (result==='limit'?'手数がなくなったよ':'おやつが上まで積み上がったよ');
-  $('retryOrder').hidden=!(won&&orders[stage].firstCatchBonus);
+  $('backRun').hidden=!practice;
+  $('backRun').textContent='本編の第'+(story.stage+1)+'面へ';
+  $('retryOrder').hidden=practice||!(won&&orders[stage].firstCatchBonus);
   $('start').textContent=won?(last?'最初から遊ぶ':'第'+(stage+2)+'面へ'):'第'+(stage+1)+'面をもう一度';
-  $('cover').hidden=false;updateControls();
+  if(practice)$('start').textContent='もう一度練習する';
+  $('cover').hidden=false;$('cover').scrollTop=0;updateControls();
 }
 function updateBakery(){
   const count=Math.floor(score/bakeGoal), heat=score%bakeGoal, type=count%3;
   $('loaf').src=art+'bread-'+type+'-'+Math.floor(heat/50)+'.png';
   $('loaf').alt=breads[type]+'　焼きたて'+count+'個';
 }
+let previousPiece=null,plan;
 function settleBoard(){
+  previousPiece=null;
   drops=[];
   for(let x=0;x<COLS;x++){let target=ROWS-1;for(let y=ROWS-1;y>=0;y--)if(board[y][x]){
     if(target!==y)drops.push({x,y:target,dist:target-y,age:0});
@@ -226,7 +252,7 @@ function loadBest(){
 }
 function updateScore(points){
   score+=points;
-  if(score>best){
+  if(!practice&&score>best){
     best=score;
     try{localStorage.setItem('sara-oyatsu-best',String(best));}catch{}
   }
@@ -268,7 +294,9 @@ function start(){
   noticeLeft=0;
   $('fromStart').hidden=true;
   playMusic(true,true);
-  if(outcome==='clear'){
+  $('game').toggleAttribute('data-practice',practice);
+  $('resumeStory').hidden=!practice;
+  if(outcome==='clear'&&!practice){
     stage=(stage+1)%orders.length;stageScore=stage?score:0;
   }
   const o=orders[stage];outcome='';delivered=Array(6).fill(0);placed=0;bonusTaken=false;$('retryOrder').hidden=true;queueIndex=0;peak=0;moves=o.limit;beams=[];
@@ -277,6 +305,7 @@ function start(){
   o.cols.forEach((column,x)=>column.forEach((v,i)=>board[ROWS-1-i][x]=v));
   nextColors=recipe();updateScore(0);objective();
   $('cover').hidden=true;show(o.hint);
+  $('openBook').classList.remove('awarded');
   spawn();showBrief();boardCanvas.focus({preventScroll:true});
 }
 function spawn(){
@@ -338,13 +367,16 @@ function burn(){
 }
 
 function command(action){
+  if($('album').open)return;
   if(action==='pause'){
     if(mode==='ready'||mode==='over')return;
     cancelInput();
     paused=!paused;playMusic(!paused);
     if(paused)show('ひとやすみ中。');
-    else {show('つづきから！');boardCanvas.focus({preventScroll:true});}
-    updateControls();return;
+    else show('つづきから！');
+    updateControls();
+    if(!paused)boardCanvas.focus({preventScroll:true});
+    return;
   }
   if(action==='start'){
     if(mode==='ready'||mode==='over')start();
@@ -547,17 +579,18 @@ function draw(){
     }
   }
   if(active){
-    const shadow=getCells(landing(board,active));
-    for(const p of shadow){
-      if(shadow[0].x!==shadow[1].x)while(p.y<ROWS-1&&!board[p.y+1][p.x])p.y++;
-      tile(ctx,p.x*TILE,p.y*TILE,p.color,TILE,{ghost:true});
+    // Pieces are replaced, never mutated, by movement, rotation and drops.
+    if(previousPiece!==active){
+      plan=forecast(board,active);previousPiece=active;
     }
+    for(const p of plan.pair)tile(ctx,p.x*TILE,p.y*TILE,p.color,TILE,{ghost:true});
+    if(mode==='fall'&&!paused&&$('brief').hidden)showGuide(ctx,TILE,plan,viewY);
     tile(ctx,viewX*TILE,viewY*TILE,active.colors[0],TILE);
     tile(ctx,(viewX-Math.sin(angle))*TILE,(viewY+Math.cos(angle))*TILE,active.colors[1],TILE);
   }
   for(const p of pops)drawPop(p);
   for(const beam of beams)drawCross(beam);
-  if(bannerLeft>0){
+  if(bannerLeft>0&&!active){
     ctx.save();ctx.globalAlpha=Math.min(1,bannerLeft/160);ctx.font='bold 31px Bakery';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='#472b1e';ctx.fillStyle='#ffdf8a';
     ctx.strokeText(banner,224,75);ctx.fillText(banner,224,75);ctx.restore();
   }
@@ -612,7 +645,12 @@ for(const el of document.querySelectorAll('[data-action]')){
     if(event.detail===0)command(el.dataset.action);
   });
 }
-window.addEventListener('blur',cancelInput);
+function pauseAway(){
+  cancelInput();
+  if(!paused&&mode!=='ready'&&mode!=='over'&&$('brief').hidden)command('pause');
+}
+window.addEventListener('blur',pauseAway);
+window.addEventListener('pagehide',pauseAway);
 $('resume').addEventListener('click',()=>command('pause'));
 const root=document.documentElement;
 function enterFull(){
@@ -629,6 +667,7 @@ document.addEventListener('fullscreenchange',()=>{
 });
 const keyboard={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'soft',Space:'drop',KeyX:'burn',KeyP:'pause',Escape:'pause',Enter:'start'};
 document.addEventListener('keydown',event=>{
+  if($('album').open)return;
   let action=keyboard[event.code];
   if(event.target instanceof HTMLAnchorElement||!action||event.metaKey||event.ctrlKey||event.altKey||(event.target instanceof HTMLButtonElement&&['Enter','Space'].includes(event.code)))return;
   if((mode==='ready'||mode==='over')&&event.code==='Space')action='start';
@@ -636,7 +675,7 @@ document.addEventListener('keydown',event=>{
   if(!event.repeat||['left','right','soft'].includes(action))command(action);
 });
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&!paused&&mode!=='ready'&&mode!=='over')command('pause');
+  if(document.hidden)pauseAway();
 });
 function sizeSurface(canvas,context,w,h){
   const pixelWidth=Math.max(w,Math.round(canvas.clientWidth*Math.min(3,window.devicePixelRatio||1)));
