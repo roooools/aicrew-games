@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#070813">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.6.0">
+<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.6.1">
 <meta name="description" content="8人のファイターと8つのステージを選んで戦う1対1の格闘ゲーム。横持ちスマホ・PC対応。">
 <link rel="manifest" href="clash.webmanifest?v=060">
 <link rel="apple-touch-icon" sizes="180x180" href="crew-clash-touch-180.png?v=060">
@@ -353,6 +353,9 @@ body.sideways #shell{position:absolute;top:50%;left:50%;width:min(100dvh,316dvw)
 #arena.crouching #pad [data-act]:not(#sp){border-color:#ffe47b}
 #stance{position:absolute;left:50%;top:-6.8cqh;transform:translateX(-50%) skew(-7deg);font-size:max(11px,3cqh);color:#ffe47b;background:#070b1bec;line-height:1;padding:1.1cqh 2cqh;white-space:nowrap}
 #arena:not(.crouching) #stance{display:none}
+#arena #stick.defending #stance{display:block;color:#a4f3ff;background:#001a30ee;border-left:3px solid #57e8ff}
+#arena #stick.defending{border-color:#72eeff;box-shadow:inset 0 0 18px #25cfff61,0 2px 6px #0008}
+#arena #stick.defending .lit{color:#a4f3ff;filter:drop-shadow(0 0 6px #18cfff)}
 #arena #icons button{width:clamp(38px,10.2cqh,55px);height:clamp(38px,10.2cqh,55px)}
 #arena #icons{gap:2.1cqh}
 #arena #hud{left:max(0px,calc(var(--ears) - 4cqw));width:calc(100% - 2 * max(0px,var(--ears) - 4cqw))}
@@ -602,7 +605,7 @@ body[data-skin=grid] #rank{background:#08132ee0;color:#fff}
    <p><strong>↙ 下段ガード</strong>　低い攻撃を防ぎ、立ち弱P・立ち強Kをかわせる。飛び込みには立つ。</p>
    <p><strong>直前5Fでジャストガード</strong>　SP＋20、反撃のチャンス。守り続けてGが尽きるとガード崩し。</p>
    <p><strong>連続技</strong>　弱P → 弱K → 強K。強P → 必殺技。命中時に光るボタンが次の候補。<br>練習の＋は自分が先に動ける時間、−は相手が先。Fは1/60秒。連続技にしない場合の目安。</p>
-   <p><strong>隙を狙う</strong>　攻撃の出がかりと空振り後はダメージ＋20%。通常技のガードはダメージなし。</p>
+   <p><strong>隙を狙う</strong>　攻撃の出がかりと空振り後はダメージ＋20%。必殺技はガードしても削りあり。投げは「投げ」で抜ける。</p>
   </div>
   <div id="commands" hidden>
    <p>SP50で必殺技、100で超必殺技。方向入力の後にPかK（弱・強どちらも可）。コマンドで命中するとSPが8戻る。</p>
@@ -654,11 +657,20 @@ const meterTier=f=>f.sp>=rules.ultra?2:f.sp>=rules.special?1:0
 const heightOf=a=>a==='grab'?'投げ':rules.low.has(a)?'下段':rules.overhead.has(a)?'中段':rules.high.has(a)?'上段':'通常'
 let bind=null,labGuard=0,labReadout='',labTTL=0
 const guardModes=['無防備','立ちガード','下段ガード','初段のあとガード']
+// 0 unavailable, 1 standing, 2 crouching. rest() stops travel for a tick,
+// but the player's held direction is still valid on that first free frame.
+function guardMode(g){
+ if(bind||g.jump||g.fall||g.air>0||g.action||g.stun||g.dash||g.link)return 0
+ if(g===team[0]){
+  if(!g.block&&(moveX()!==-g.s||moveY()<0))return 0
+  return inputDown()?2:1
+ }
+ if(!g.block&&g.dx!==-g.s&&!(g===team[1]&&cpuGuard>0))return 0
+ return isLow(g)?2:1
+}
 function blockable(g,a){
- if(g.jump||g.fall||g.air>0||g.action||g.stun||g.dash||a==='grab')return false
- if(rules.low.has(a)&&!isLow(g))return false
- if(rules.overhead.has(a)&&isLow(g))return false
- return !!g.block||g.dx===-g.s||(g===team[1]&&cpuGuard>0)
+ const mode=guardMode(g)
+ return mode!==0&&a!=='grab'&&!(rules.low.has(a)&&mode!==2)&&!(rules.overhead.has(a)&&mode!==1)
 }
 const quakeReach=n=>Math.min(626,223+Math.max(0,n-actions.quake[0])*31)
 const hasArmor=f=>f.braced&&f.action==='drink'&&f.age>=5&&f.age<=40
@@ -738,6 +750,7 @@ function advanceThrow(){
  const side=f===team[0]?0:1
  stats[side].best=Math.max(stats[side].best,1)
  cue(f,'THROW',damage+' DAMAGE','hot',42)
+ if(g===team[0])cue(g,'投げ','ガード不可','hot',45)
  burst(g.x,ground-188,'#ffb843',24);shaking=7;freeze=5;tone(164,37,.26,.46)
  if(practice&&!side){reportLab('投げ　成功　'+damage+' DMG');if(lesson===5&&!solved)success('ガードを崩した！')}
 }
@@ -1240,7 +1253,9 @@ function setCrouch(f,want){
 function lowHud(f){
  const low=isLow(f)
  $('arena').classList.toggle('crouching',low)
- if(low)label($('stance'),f.dx===-f.s||f.block?'下段ガード':'しゃがみ')
+ const guard=phase==='fight'&&!paused?guardMode(f):0
+ stick.classList.toggle('defending',!!guard)
+ label($('stance'),guard===2?'↙ 下段ガード':guard===1?'← 立ちガード':low?'しゃがみ':'')
  const tier=meterTier(f)
  label($('spName'),tier?actors[f.id].sp:'必殺技')
  label($('spStatus'),tier===2?'超必殺  MAX':tier?'発動   '+f.sp+' SP':f.sp+' / 50 SP')
@@ -1322,7 +1337,7 @@ makeMoveList()
 
 
 function actor(id,s){
- return {crouch:0,duckUntil:0,fromCommand:false,id,type:id,grabLock:0,ultra:false,manual:false,power:1,s,x:W/2-s*(practice?(lesson===2?217:lesson===4&&who!=='sho'?213:91):227),hp:100,sp:practice?100:0,buff:0,
+ return {crouch:0,lastGuardAt:-999,nextGrab:0,duckUntil:0,fromCommand:false,id,type:id,grabLock:0,ultra:false,manual:false,power:1,s,x:W/2-s*(practice?(lesson===2?217:lesson===4&&who!=='sho'?213:91):227),hp:100,sp:practice?100:0,buff:0,
   action:null,age:0,hit:false,dx:0,walk:0,stun:0,block:0,blink:0,push:0,vocal:0,rest:0,
   buffer:null,pose:0,air:0,combo:0,damage:0,confirm:0,link:null,route:[],heldPose:null,wasParried:false,
   just:0,lock:0,previous:0,tapped:0,tapDir:0,dash:0,escape:false,dashLock:0,
@@ -1538,6 +1553,8 @@ function launch(f,a){
 }
 function rest(f){
  f.action=null;f.age=0;f.rest=1;f.dx=0;f.air=0;f.walk=0;f.confirm=0
+ // Keep the hurtbox in sync with low guard when recovering or landing.
+ if(f===team[0]&&!f.link)setCrouch(f,inputDown())
 }
 function decision(f,d){
  if(cpuGuard>0)cpuGuard--
@@ -1566,7 +1583,12 @@ function decision(f,d){
   cpuMove=1;cpuWait=Math.max(9,move[0]-g.age+move[1]+1);cpuGuard=cpuWait
   f.duckUntil=(rules.low.has(g.action))?round+cpuWait:0;return
  }
- if(d<=176&&g.dx===-g.s&&!g.stun&&!g.block&&!g.action&&roll<[.18,.42,.63][level]){choose('grab');return}
+ // React to a previous block, never read the player's current stick to throw.
+ const sinceBlock=round-g.lastGuardAt
+ if(d<=176&&canGrab(g)&&!g.action&&sinceBlock>=18&&sinceBlock<=180&&round>=f.nextGrab&&roll<[.06,.18,.36][level]){
+  f.nextGrab=round+240
+  choose('grab');cue(g,'投げ注意','「投げ」で抜ける','hot',16);return
+ }
  if((f.id!=='sho'||d>=230||level===0)&&(f.sp===100||f.sp>=50&&(f.hp<=35||g.hp<20))&&(f.id!=='majin'||d<495)&&(f.id!=='tam'||d<=360)&&(f.id!=='hina'||d<=520)&&(f.id!=='man'||d<=520)&&!f.buff&&roll<.62){
   choose('sp');return
  }
@@ -1698,6 +1720,7 @@ function impact(h){
  const {f,g,a,guarded,strong,dive,dmg,x,y,perfect,crush,combo,counter,punish}=h
  const i=f===team[0]?0:1
  g.hp=Math.max(0,g.hp-dmg)
+ if(guarded&&!crush)g.lastGuardAt=round
  if(h.armor){
   g.braced=false;g.blink=4;g.push=f.s*3
   addSP(f,6);addSP(g,5);freeze=Math.max(freeze,5);shaking=3
@@ -1721,12 +1744,17 @@ function impact(h){
  }else if(crush){
   g.guard=0;g.guardWait=rules.guardBreak;stagger(g,rules.guardBreak,true)
   cue(f,'GUARD BREAK','ガード崩し','hot')
+  if(i)cue(g,'G BREAK','ガードゲージ切れ','hot',42)
   color='#ff6132';tone(354,52,.38,.58,'triangle')
  }else if(guarded){
   g.guard=Math.max(0,g.guard-h.cost);g.guardWait=100;g.block=blockFrames[a]||13
-  cue(g,'GUARD',g.guard<=36?'ガード限界':'','ice',27)
+  cue(g,'GUARD',dmg?'削り −'+dmg:g.guard<=36?'ガード限界':isLow(g)?'下段ガード':'立ちガード','ice',27)
   tone(560,270,.14,.16,'triangle')
  }else{
+  if(i&&guardMode(g)){
+   if(rules.low.has(a))cue(g,'下段攻撃','↙ で防ぐ','hot',45)
+   if(rules.overhead.has(a))cue(g,'中段攻撃','← で防ぐ','hot',45)
+  }
   const duration=airSet.has(a)?22:hitFrames[a]||21
   stagger(g,duration+(counter?4:0));g.blink=4
   if(!combo){f.combo=0;f.damage=0;f.route=[]}
@@ -1891,7 +1919,7 @@ function drawing(f,i){
  if(f.heldPose!=null&&freeze)return f.heldPose
  if(f.dash)return (f.escape?[0,42,43,1,37,27,41,21,26,24,38,37,24]:[0,26,39,2,20,39,40,27,41,21,26,22,24])[13-f.dash]
  if(isLow(f)&&!f.action){
-  if(f.block||f.dx===-f.s)return 70
+  if(guardMode(f)===2)return 70
   return f.crouch===1?68:69
  }
  if(f.block)return f.block>6?44:f.block>3?3:43
@@ -1901,7 +1929,7 @@ function drawing(f,i){
   const course=actions[f.action][7]
   for(let k=course.length-1;k>=0;k--)if(f.age>=course[k][0])return course[k][1]
  }
- if(f.dx===-f.s&&Math.abs(team[0].x-team[1].x)<272)return f.walk<4?42:f.walk<7?43:3
+ if(guardMode(f)===1&&Math.abs(team[0].x-team[1].x)<272)return f.walk<4?42:f.walk<7?43:3
  if(f.walk){
   const i=Math.floor(f.walk/3)%12
   return (f.dx===f.s?[26,39,2,20,39,40,27,41,21,26,22,24]:[24,22,21,41,27,40,39,20,2,39,26,24])[i]
@@ -1943,7 +1971,10 @@ function particles(){
   const t=e.n/2+1,X=e.x+e.vx*t,Y=e.y+e.vy*t+t*t*.42
   ctx.globalAlpha=1-e.n/e.life
   ctx.fillStyle=e.color;ctx.beginPath();ctx.moveTo(X-e.vx*1.8,Y-e.vy*1.8);ctx.lineTo(X-e.vy*.21,Y+e.vx*.21);ctx.lineTo(X+e.vx*2.2,Y+e.vy*2.2);ctx.lineTo(X+e.vy*.21,Y-e.vx*.21);ctx.fill()
-  if(e.n<5)glow(e.x,e.y,76,'255,185,78',.1)
+  if(e.n<5){
+   if(e.color==='#64dcff')glow(e.x,e.y,60,'20,156,255',.048)
+   else glow(e.x,e.y,76,'255,185,78',.1)
+  }
  }
  ctx.restore()
 }
@@ -2005,6 +2036,12 @@ function fighter(f,i){
   graphic(f,cel,x-dir*54,y,.15);graphic(f,cel,x-dir*26,y,.27)
  }
  graphic(f,cel,x,y)
+ if(f.block&&!f.halo){
+  const low=isLow(f)
+  ctx.save();ctx.translate(x+f.s*82,y-(low?130:212));ctx.scale(f.s,1)
+  ctx.strokeStyle='#8af4ff';ctx.shadowColor='#009cff';ctx.shadowBlur=10;ctx.lineWidth=6
+  ctx.beginPath();ctx.ellipse(0,0,42,low?72:99,0,-1.35,1.35);ctx.stroke();ctx.restore()
+ }
  if(f.halo)halo(f,x,y)
  if(f.blink>1)glow(x,y-200,112,'255,229,159',.56)
 }
