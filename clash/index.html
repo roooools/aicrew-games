@@ -1181,7 +1181,8 @@ function openVenues(training){
  volume()
  const needed=spritesForPair()
  for(const img of all('#bank img[data-src]')){
-  if(!needed.includes(img)&&/[1-7]$/.test(img.id))img.removeAttribute('src')
+  // Do not detach an in-flight decode. A fast reselection can reuse its promise.
+  if(!needed.includes(img)&&!pending.has(img)&&/[1-7]$/.test(img.id))img.removeAttribute('src')
  }
  chooseVenue(venue)
  // A slow connection should only have to fetch the two chosen fighters.
