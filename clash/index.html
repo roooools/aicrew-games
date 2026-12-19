@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#070813">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.8.1">
+<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.8.2">
 <meta name="description" content="8人のファイターと8つのステージを選んで戦う1対1の格闘ゲーム。横持ちスマホ・PC対応。">
 <link rel="manifest" href="clash.webmanifest?v=060">
 <link rel="apple-touch-icon" sizes="180x180" href="crew-clash-touch-180.png?v=060">
@@ -693,7 +693,7 @@ body[data-skin=grid] #rank{background:#08132ee0;color:#fff}
   <span class="titleLeft" data-img="tamao"></span><span class="titleRight" data-img="sho"></span>
   <span id="mainMark" data-img="logo"></span>
   <span id="enterText">TAP TO START</span>
-  <small>VER. 0.8.1</small>
+  <small>VER. 0.8.2</small>
   <span id="seal" data-img="brand"></span>
  </button>
 </section>
@@ -2379,10 +2379,15 @@ function runInkQueue(){
  }
 }
 async function decodeInkPage(im){
- assignImageSource(im);
- try{await im.decode()}catch(err){
+ for(let attempt=0;;attempt++){
   if(im.inkRetired)return;
-  if(!im.complete||!im.naturalWidth)throw err
+  assignImageSource(im);
+  try{await im.decode();break}catch(err){
+   if(im.inkRetired)return;
+   if(im.complete&&im.naturalWidth)break;
+   if(attempt>=2||navigator.onLine===false)throw err;
+   await new Promise(resolve=>setTimeout(resolve,attempt===0?420:1250))
+  }
  }
  if(im.inkRetired)return;
  if(typeof createImageBitmap==='function'){
