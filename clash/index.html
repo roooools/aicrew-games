@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#070813">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.8.0">
+<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.8.1">
 <meta name="description" content="8人のファイターと8つのステージを選んで戦う1対1の格闘ゲーム。横持ちスマホ・PC対応。">
 <link rel="manifest" href="clash.webmanifest?v=060">
 <link rel="apple-touch-icon" sizes="180x180" href="crew-clash-touch-180.png?v=060">
@@ -693,7 +693,7 @@ body[data-skin=grid] #rank{background:#08132ee0;color:#fff}
   <span class="titleLeft" data-img="tamao"></span><span class="titleRight" data-img="sho"></span>
   <span id="mainMark" data-img="logo"></span>
   <span id="enterText">TAP TO START</span>
-  <small>VER. 0.8.0</small>
+  <small>VER. 0.8.1</small>
   <span id="seal" data-img="brand"></span>
  </button>
 </section>
@@ -1593,13 +1593,21 @@ const tileButtons=stages.map(([id,name],i)=>{
 })
 const spritesForPair=()=>wholeSheets().concat(chosen.flatMap(k=>(actors[k].atlas?[1]:[1,2,3,4,5,6,7]).map(n=>$(k+n))))
 const pending=new WeakMap()
+function assignImageSource(pic){
+ const loaded=pic.hasAttribute('src');
+ if(loaded&&(!pic.complete||pic.naturalWidth))return;
+ const src=pic.dataset.src||pic.getAttribute('src');
+ if(!loaded){pic.src=src;return}
+ const fresh=new URL(src,document.baseURI);
+ pic.retryCount=(pic.retryCount||0)+1;
+ fresh.searchParams.set('retry',String(pic.retryCount));
+ pic.removeAttribute('src');
+ pic.src=fresh.href
+}
 function readyAsset(pic){
  if(pic.inkActor)return loadInkPage(pic);
  if(pending.has(pic))return pending.get(pic)
- if(!pic.hasAttribute('src')||(pic.complete&&!pic.naturalWidth)){
-  const src=pic.dataset.src||pic.getAttribute('src')
-  pic.removeAttribute('src');pic.src=src
- }
+ assignImageSource(pic)
  const job=pic.decode().catch(err=>{
   if(!(pic.complete&&pic.naturalWidth))throw err
  }).finally(()=>pending.delete(pic))
@@ -2371,7 +2379,7 @@ function runInkQueue(){
  }
 }
 async function decodeInkPage(im){
- if(!im.hasAttribute('src')||im.complete&&!im.naturalWidth)im.src=im.dataset.src;
+ assignImageSource(im);
  try{await im.decode()}catch(err){
   if(im.inkRetired)return;
   if(!im.complete||!im.naturalWidth)throw err
