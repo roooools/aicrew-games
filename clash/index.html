@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#070813">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.9.0">
+<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.9.1">
 <meta name="description" content="8人のファイターと8つのステージを選んで戦う1対1の格闘ゲーム。横持ちスマホ・PC対応。">
 <link rel="manifest" href="clash.webmanifest?v=060">
 <link rel="apple-touch-icon" sizes="180x180" href="crew-clash-touch-180.png?v=060">
@@ -708,7 +708,7 @@ body[data-skin=grid] #rank{background:#08132ee0;color:#fff}
   <span class="titleLeft" data-img="tamao"></span><span class="titleRight" data-img="sho"></span>
   <span id="mainMark" data-img="logo"></span>
   <span id="enterText">TAP TO START</span>
-  <small>VER. 0.9.0</small>
+  <small>VER. 0.9.1</small>
   <span id="seal" data-img="brand"></span>
  </button>
 </section>
@@ -1284,7 +1284,7 @@ async function prepareFilm(id,item){
     // second batch of large byte-range requests on each use.
     const url=new URL(ref,document.baseURI);
     if(pass)url.searchParams.set('again','1');
-    const response=await fetch(url.href,{signal:item.stop.signal,priority:'low',cache:'force-cache'});
+    const response=await fetch(url.href,{signal:item.stop.signal,priority:item.urgent?'high':'low',cache:'force-cache'});
     if(!response.ok)throw Error('clip request');
     const blob=await response.blob();
     if(!usable())return;
@@ -1301,16 +1301,16 @@ async function prepareFilm(id,item){
   }
  }
 }
-function armFilms(){
+function armFilms(playerFirst=false){
  unloadFilms(quiet.matches);
  if(quiet.matches)return;
- for(const id of new Set(chosen)){
+ for(const id of new Set(playerFirst?[chosen[0]]:chosen)){
   if(movieShelf.has(id)||!moveClips[id]||actors[id].custom)continue;
   const v=document.createElement('video');
   v.muted=v.defaultMuted=true;v.playsInline=true;v.preload='auto';
   v.setAttribute('playsinline','');v.setAttribute('muted','');v.setAttribute('aria-hidden','true');
   v.disablePictureInPicture=true;
-  const item={v,stop:new AbortController(),bad:false,blob:null};
+  const item={v,urgent:playerFirst,stop:new AbortController(),bad:false,blob:null};
   v.addEventListener('error',()=>{if(movieShelf.get(id)===item&&v.hasAttribute('src'))item.bad=true});
   movieShelf.set(id,item);container.append(v);
   prepareFilm(id,item).catch(()=>{item.bad=true})
@@ -1809,10 +1809,18 @@ function beginPair(){
   if(!protectedSet.has(img)&&!pending.has(img)&&/[1-7]$/.test(img.id))img.removeAttribute('src')
  }
  const ready=sheets.slice().sort((a,b)=>(a.inkIndex||0)-(b.inkIndex||0));
+ // In the training room, 1P can spend a full meter on frame one.
+ // Start that clip first. The passive sparring partner can wait.
+ const training=stagePractice;
+ if(training)armFilms(true);
  const prime=Promise.all(ready.map(readyAsset));
  readyAsset($('round')).catch(()=>{});
- armFilms();
- prime.then(()=>{if(pages.every(im=>!im.inkRetired))queueRest(pages)}).catch(()=>{})
+ if(!training)armFilms();
+ prime.then(()=>{
+  if(phase==='select'||pages.some(im=>im.inkRetired))return;
+  if(training)armFilms();
+  queueRest(pages)
+ }).catch(()=>{})
 }
 function promoteTrack(key,id){
  const set=actorsInk[key],pages=inkPages.get(key);
