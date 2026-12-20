@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#070813">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.9.1">
+<meta name="apple-mobile-web-app-title" content="CREW CLASH"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="application-version" content="0.9.2">
 <meta name="description" content="8人のファイターと8つのステージを選んで戦う1対1の格闘ゲーム。横持ちスマホ・PC対応。">
 <link rel="manifest" href="clash.webmanifest?v=060">
 <link rel="apple-touch-icon" sizes="180x180" href="crew-clash-touch-180.png?v=060">
@@ -708,7 +708,7 @@ body[data-skin=grid] #rank{background:#08132ee0;color:#fff}
   <span class="titleLeft" data-img="tamao"></span><span class="titleRight" data-img="sho"></span>
   <span id="mainMark" data-img="logo"></span>
   <span id="enterText">TAP TO START</span>
-  <small>VER. 0.9.1</small>
+  <small>VER. 0.9.2</small>
   <span id="seal" data-img="brand"></span>
  </button>
 </section>
@@ -1873,13 +1873,30 @@ function assignImageSource(pic){
  pic.removeAttribute('src');
  pic.src=fresh.href
 }
+// A failed decode can occur either before boot or while awaiting the first
+// response. Retry only the failed file, then repair any visible copies that
+// still show that exact portrait. Do not replace a newer selection.
+async function decodeStill(pic){
+ const original=pic.src;
+ for(let pass=0;;pass++){
+  assignImageSource(pic);
+  try{await pic.decode();break}
+  catch(err){
+   if(pic.complete&&pic.naturalWidth)break;
+   if(pass>=2||navigator.onLine===false)throw err;
+   await new Promise(resolve=>setTimeout(resolve,pass?680:180))
+  }
+ }
+ if(original&&pic.src!==original){
+  for(const clone of document.images){
+   if(clone!==pic&&clone.src===original&&(!clone.complete||!clone.naturalWidth))clone.src=pic.src
+  }
+ }
+}
 function readyAsset(pic){
  if(pic.inkActor)return loadInkPage(pic);
  if(pending.has(pic))return pending.get(pic)
- assignImageSource(pic)
- const job=pic.decode().catch(err=>{
-  if(!(pic.complete&&pic.naturalWidth))throw err
- }).finally(()=>pending.delete(pic))
+ const job=decodeStill(pic).finally(()=>pending.delete(pic))
  pending.set(pic,job)
  return job
 }
@@ -2675,7 +2692,12 @@ function runInkQueue(){
   im.inkJob=null;
   if(im.inkRetired){resolve();continue}
   inkRunning++;
-  decodeInkPage(im).then(resolve,reject).finally(()=>{inkRunning--;runInkQueue()})
+  // The retired page releases its slot even if the browser never settles
+  // its canceled image decoder. A late callback cannot release it twice.
+  const canceled=new Promise(done=>{im.cancelInk=done});
+  Promise.race([decodeInkPage(im),canceled]).then(resolve,reject).finally(()=>{
+   im.cancelInk=null;inkRunning--;runInkQueue()
+  })
  }
 }
 async function decodeInkPage(im){
@@ -2689,6 +2711,7 @@ async function decodeInkPage(im){
    await new Promise(resolve=>setTimeout(resolve,attempt===0?420:1250))
   }
  }
+ if(im.inkRetired)return;
  if(im.inkRetired)return;
  if(typeof createImageBitmap==='function'){
   try{
@@ -2712,11 +2735,16 @@ function discardInactive(clear=false){
  for(const [key,pages]of inkPages)if(!keep.has(key)){
   inkPages.delete(key);
   for(const im of pages){
-    im.inkRetired=true;im.inkReady=false;
+    im.inkRetired=true;im.inkReady=false;im.cancelInk?.();
     if(im.inkTexture){im.inkTexture.close();im.inkTexture=null}
     const off=()=>{im.removeAttribute('src')};
     off();if(pending.has(im))pending.get(im).then(off,off)
   }
+ }
+ for(let i=inkQueue.length-1;i>=0;i--){
+  if(!inkQueue[i].im.inkRetired)continue;
+  const [job]=inkQueue.splice(i,1);
+  job.im.inkJob=null;job.resolve()
  }
 }
 const airIntervals={drink:[33,42,72],dive:[8,37,221],star:[7,36,207],rising:[15,38,190],pulse:[24,34,54],comet:[10,24,82],orbit:[10,36,148],quake:[3,22,202]};
@@ -3569,7 +3597,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys.delete(e.code);traceInput();if(map[e.code])document.querySelector('[data-act='+map[e.code]+']').classList.remove('on')})
 // Presentation scenes use the selected players and real decoded assets.
 let coverTimer=0,bridgeTask=null
-const coverReady=Promise.all(['bg','tamao','sho','logo'].map(id=>$(id).decode().catch(()=>{})))
+const coverReady=Promise.all(['bg','tamao','sho','logo'].map(id=>readyAsset($(id)).catch(()=>{})))
 const startTitle=$('startTitle')
 function reveal(){
  clearTimeout(coverTimer)
